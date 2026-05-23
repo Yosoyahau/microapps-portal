@@ -57,6 +57,11 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
         type: 'success'
       });
       router.refresh();
+      
+      const trialApp = apps.find(a => a.id === appId);
+      if (trialApp) {
+        router.push(`/apps/${trialApp.slug}`);
+      }
     } catch (err) {
       const error = err as Error;
       toast({

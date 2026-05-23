@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'You have already used your trial.' }, { status: 400 });
     }
     
-    if (userData.device_fingerprint) {
+    if (userData.device_fingerprint && process.env.NODE_ENV !== 'development') {
       const { data: similarUsers } = await supabaseAdmin
         .from('users')
         .select('id')
