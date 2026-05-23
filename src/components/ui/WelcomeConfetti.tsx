@@ -4,16 +4,48 @@ import { useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { useTranslation } from "@/hooks/useTranslation";
 import { X, Sparkles, Rocket, BarChart3, ShieldCheck } from "lucide-react";
-import { createPortal } from "react-dom";
+
+const fireConfetti = () => {
+  const duration = 4000;
+  const animationEnd = Date.now() + duration;
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
+
+  function randomInRange(min: number, max: number) {
+    return Math.random() * (max - min) + min;
+  }
+
+  const interval = setInterval(function() {
+    const timeLeft = animationEnd - Date.now();
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval);
+    }
+
+    const particleCount = 50 * (timeLeft / duration);
+    
+    // Golden Star confetti from left and right
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+      colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
+      shapes: ['star']
+    });
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+      colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
+      shapes: ['star']
+    });
+  }, 250);
+};
 
 export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean }) {
   const { language } = useTranslation();
   const [step, setStep] = useState<"hidden" | "confetti" | "onboarding">(initialShow ? "confetti" : "hidden");
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    
     // Check if new user via localStorage (fallback)
     const isNew = localStorage.getItem("showWelcome");
     if (isNew === "true" || initialShow) {
@@ -21,49 +53,13 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
       localStorage.removeItem("showWelcome");
       document.cookie = "showWelcome=; path=/; max-age=0";
       
-      // Show instantly
-      if (step === "hidden") setStep("confetti");
+      // Show instantly after mount
       setTimeout(() => {
+        setStep((prev) => prev === "hidden" ? "confetti" : prev);
         fireConfetti();
       }, 100);
     }
   }, [initialShow]);
-
-  const fireConfetti = () => {
-    const duration = 4000;
-    const animationEnd = Date.now() + duration;
-    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
-
-    function randomInRange(min: number, max: number) {
-      return Math.random() * (max - min) + min;
-    }
-
-    const interval: any = setInterval(function() {
-      const timeLeft = animationEnd - Date.now();
-
-      if (timeLeft <= 0) {
-        return clearInterval(interval);
-      }
-
-      const particleCount = 50 * (timeLeft / duration);
-      
-      // Golden Star confetti from left and right
-      confetti({
-        ...defaults,
-        particleCount,
-        origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
-        colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
-        shapes: ['star']
-      });
-      confetti({
-        ...defaults,
-        particleCount,
-        origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
-        colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
-        shapes: ['star']
-      });
-    }, 250);
-  };
 
   if (step === "hidden") return null;
 

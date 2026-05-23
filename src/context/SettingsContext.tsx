@@ -52,12 +52,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const savedFocus = localStorage.getItem("app_focus");
     const savedNotify = localStorage.getItem("app_notify");
 
-    if (savedTheme) updateTheme(savedTheme);
-    if (savedColor) updateColor(savedColor);
-    if (savedFocus !== null) setFocusMode(savedFocus === "true");
-    if (savedNotify !== null) setNotifyPortalChanges(savedNotify === "true");
-    
-    setMounted(true);
+    setTimeout(() => {
+      if (savedTheme) updateTheme(savedTheme);
+      if (savedColor) updateColor(savedColor);
+      if (savedFocus !== null) setFocusMode(savedFocus === "true");
+      if (savedNotify !== null) setNotifyPortalChanges(savedNotify === "true");
+      setMounted(true);
+    }, 0);
   }, []);
 
   useEffect(() => {

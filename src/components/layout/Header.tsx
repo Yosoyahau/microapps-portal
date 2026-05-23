@@ -7,7 +7,6 @@ import { Menu, Bell, Search, User, Settings, LogOut, ChevronDown } from "lucide-
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { ProfileModal } from "@/components/profile/ProfileModal";
-import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
@@ -36,7 +35,7 @@ export function Header({ onToggleMobileSidebar }: HeaderProps) {
         const last = currentUser.user_metadata?.last_name || "";
         setUserName(first ? `${first} ${last}`.trim() : currentUser.email || "User");
         
-        let url = currentUser.user_metadata?.avatar_url || null;
+        const url = currentUser.user_metadata?.avatar_url || null;
         
         if (first && last) {
           setUserInitials(`${first[0]}${last[0]}`.toUpperCase());
@@ -99,8 +98,10 @@ export function Header({ onToggleMobileSidebar }: HeaderProps) {
 
   // Always close dropdowns when the user navigates to a new page
   useEffect(() => {
-    setDropdownOpen(false);
-    setNotificationsOpen(false);
+    setTimeout(() => {
+      setDropdownOpen(false);
+      setNotificationsOpen(false);
+    }, 0);
   }, [pathname]);
 
   const handleLogout = async () => {

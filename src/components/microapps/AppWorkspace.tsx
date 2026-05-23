@@ -40,7 +40,9 @@ export function AppWorkspace({ appId: _appId, currentExecutionId, schema }: AppW
       return;
     }
 
-    setIsLoading(true);
+    setTimeout(() => {
+      setIsLoading(true);
+    }, 0);
 
     // Initial fetch
     const fetchExecution = async () => {

@@ -7,12 +7,10 @@ import { Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function LandingPage() {
   const { language, setLanguage } = useTranslation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {

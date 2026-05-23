@@ -28,11 +28,17 @@ export function ProfileModal({ isOpen, onClose, user, onUpdate, currentAvatarUrl
   // Sync local preview with user data
   useEffect(() => {
     if (user?.user_metadata?.avatar_url) {
-      setLocalAvatar(user.user_metadata.avatar_url);
+      setTimeout(() => {
+        setLocalAvatar(user.user_metadata.avatar_url);
+      }, 0);
     }
   }, [user]);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setTimeout(() => {
+      setMounted(true);
+    }, 0);
+  }, []);
 
   if (!isOpen || !user || !mounted) return null;
 
@@ -87,7 +93,7 @@ export function ProfileModal({ isOpen, onClose, user, onUpdate, currentAvatarUrl
       setLocalAvatar(publicUrl);
       onUpdate(publicUrl);
       toast({ title: t.success, type: "success" });
-    } catch (error: any) {
+    } catch (error) {
       toast({ title: t.error, type: "error" });
       console.error("Avatar upload error:", error);
     } finally {

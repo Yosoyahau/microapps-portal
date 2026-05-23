@@ -23,13 +23,44 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const getDeviceFingerprint = () => {
+    if (typeof window === 'undefined') return 'unknown';
+    const ua = navigator.userAgent;
+    const screen = `${window.screen.width}x${window.screen.height}x${window.screen.colorDepth}`;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const str = `${ua}|${screen}|${tz}`;
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash;
+    }
+    return Math.abs(hash).toString(16);
+  };
+
+  const DISPOSABLE_DOMAINS = [
+    "mailinator.com", "10minutemail.com", "guerrillamail.com", 
+    "temp-mail.org", "yopmail.com", "throwawaymail.com", "tempmail.com"
+  ];
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    const domain = email.split('@')[1]?.toLowerCase();
+    if (domain && DISPOSABLE_DOMAINS.includes(domain)) {
+      toast({
+        title: language === "en" ? "Please use a valid email address." : "Por favor usa un correo válido.",
+        type: "error",
+      });
+      return;
+    }
+
     setLoading(true);
 
     const origin = window.location.origin;
+    const fingerprint = getDeviceFingerprint();
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -37,6 +68,7 @@ export default function SignUpPage() {
         data: {
           first_name: firstName,
           last_name: lastName,
+          device_fingerprint: fingerprint,
         },
       },
     });
@@ -51,11 +83,15 @@ export default function SignUpPage() {
     } else {
       localStorage.setItem("showWelcome", "true");
       document.cookie = "showWelcome=true; path=/; max-age=60";
-      toast({
-        title: language === "en" ? "Check your email to verify your account." : "Revisa tu correo para verificar tu cuenta.",
-        type: "success",
-      });
-      router.push("/login");
+      if (data?.session) {
+        router.push("/dashboard");
+      } else {
+        toast({
+          title: language === "en" ? "Check your email to verify your account." : "Revisa tu correo para verificar tu cuenta.",
+          type: "success",
+        });
+        router.push("/login");
+      }
     }
   };
 

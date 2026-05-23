@@ -25,7 +25,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           setLanguageState(stored as Language);
         });
       }
-    } catch (error) {
+    } catch {
       console.warn("localStorage is blocked");
     }
   }, []);
@@ -33,7 +33,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLanguage = (lang: Language) => {
     try {
       localStorage.setItem("language", lang);
-    } catch (error) {
+    } catch {
       console.warn("localStorage is blocked");
     }
     startTransition(() => {

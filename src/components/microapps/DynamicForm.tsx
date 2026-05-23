@@ -30,7 +30,9 @@ export function DynamicForm({ schema, initialValues = {}, onSubmit, isLoading }:
   // Handle autofill overwrite bug
   useEffect(() => {
     if (Object.keys(initialValues).length > 0) {
-      setValues(prev => ({ ...prev, ...initialValues }));
+      setTimeout(() => {
+        setValues(prev => ({ ...prev, ...initialValues }));
+      }, 0);
     }
   }, [initialValues]);
 

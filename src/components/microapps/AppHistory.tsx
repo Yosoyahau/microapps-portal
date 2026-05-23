@@ -10,9 +10,20 @@ interface AppHistoryProps {
   onSelect: (executionId: string) => void;
 }
 
+interface ExecutionRow {
+  id: string;
+  app_id: string;
+  user_id: string;
+  inputs: Record<string, string>;
+  status: 'pending' | 'processing' | 'completed' | 'error';
+  result?: { markdown: string };
+  error_message?: string;
+  created_at: string;
+}
+
 export function AppHistory({ appId, onSelect }: AppHistoryProps) {
   const { language } = useTranslation();
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<ExecutionRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,9 +45,10 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
           .order('created_at', { ascending: false });
 
         if (fetchError) throw fetchError;
-        setHistory(data || []);
-      } catch (err: any) {
-        setError(err.message);
+        setHistory((data as ExecutionRow[]) || []);
+      } catch (err) {
+        const errorObject = err as Error;
+        setError(errorObject.message);
       } finally {
         setIsLoading(false);
       }

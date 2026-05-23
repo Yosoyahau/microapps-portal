@@ -44,9 +44,11 @@ export function MicroAppRunner({ appSlug }: MicroAppRunnerProps) {
 
   useEffect(() => {
     // Reset workspace state when changing app
-    setCurrentExecutionId(null);
-    setActiveTab('form');
-    setFormInitialValues({});
+    setTimeout(() => {
+      setCurrentExecutionId(null);
+      setActiveTab('form');
+      setFormInitialValues({});
+    }, 0);
 
     const fetchApp = async () => {
       setIsLoadingApp(true);

@@ -1,13 +1,12 @@
 "use client";
 
 import { useTranslation } from "@/hooks/useTranslation";
-import { LayoutDashboard, X, ChevronsLeft, ChevronsRight, Globe, Loader2 } from "lucide-react";
+import { LayoutDashboard, X, ChevronsLeft, ChevronsRight, LayoutGrid, CreditCard, Shield, Users, AppWindow } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import * as LucideIcons from "lucide-react";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -16,42 +15,77 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-interface AppLink {
-  id: string;
-  slug: string;
-  name_es: string;
-  name_en: string;
-  icon: string;
-}
-
 export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }: SidebarProps) {
   const { language } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
 
-  const [apps, setApps] = useState<AppLink[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchApps = async () => {
-      setIsLoading(true);
-      const { data, error } = await supabase
-        .from('micro_apps')
-        .select('id, slug, name_es, name_en, icon')
-        .order('created_at', { ascending: true });
-        
-      if (!error && data) {
-        setApps(data);
+    const fetchRole = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from('users')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+        if (data) {
+          setRole(data.role);
+        }
       }
-      setIsLoading(false);
     };
     
-    fetchApps();
+    fetchRole();
   }, [supabase]);
 
-  const title = language === 'en' ? 'Micro Apps' : 'Micro Apps';
-  const icons = LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }>>;
+  const navItems = [
+    {
+      href: "/dashboard",
+      icon: LayoutDashboard,
+      label_en: "Dashboard",
+      label_es: "Panel"
+    },
+    {
+      href: "/apps",
+      icon: LayoutGrid,
+      label_en: "Micro Apps",
+      label_es: "Micro Apps"
+    },
+    {
+      href: "/plans",
+      icon: CreditCard,
+      label_en: "Plans",
+      label_es: "Planes"
+    }
+  ];
+
+  if (role === 'admin') {
+    navItems.push(
+      {
+        href: "/admin",
+        icon: Users,
+        label_en: "Admin Users",
+        label_es: "Gestión Usuarios"
+      },
+      {
+        href: "/admin/plans",
+        icon: Shield,
+        label_en: "Admin Plans",
+        label_es: "Gestión Planes"
+      },
+      {
+        href: "/admin/apps",
+        icon: AppWindow,
+        label_en: "Admin Apps",
+        label_es: "Gestión Apps"
+      }
+    );
+  }
+
+  const title = language === 'en' ? 'Navigation' : 'Navegación';
   
   return (
     <>
@@ -103,7 +137,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
 
         {/* Navigation */}
         <nav 
-          className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-3 space-y-6"
+          className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-3 space-y-6 flex flex-col justify-between"
           onClick={(e) => {
             if (e.target === e.currentTarget && pathname === '/settings') {
               router.push('/dashboard');
@@ -118,22 +152,51 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
               {title}
             </h3>
             
-            {isLoading ? (
-              <div className="flex justify-center p-4">
-                <Loader2 className="w-5 h-5 animate-spin text-base-content/30" />
-              </div>
-            ) : (
-              <ul className="space-y-1">
-                {apps.map((app) => {
-                  const href = `/apps/${app.slug}`;
-                  const isActive = pathname === href;
-                  const label = language === 'en' ? app.name_en : app.name_es;
-                  const AppIcon = icons[app.icon] || Globe;
+            <ul className="space-y-1">
+              {navItems.filter(item => !item.href.startsWith('/admin')).map((item) => {
+                const isActive = pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard');
+                const label = language === 'en' ? item.label_en : item.label_es;
+                const Icon = item.icon;
+                
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onCloseMobile}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
+                        isActive
+                          ? "bg-primary/10 text-white border border-primary/20" 
+                          : "text-base-content/50 hover:text-base-content hover:bg-base-content/5"
+                      )}
+                      title={label}
+                    >
+                      <Icon className={cn("w-5 h-5 shrink-0", isActive && "text-white")} />
+                      <span className={cn(
+                        "whitespace-nowrap transition-all font-medium overflow-hidden",
+                        collapsed ? "lg:opacity-0 lg:w-0" : "opacity-100 lg:w-auto"
+                      )}>
+                        {label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          
+          {role === 'admin' && (
+            <div>
+              <ul className="space-y-1 mt-auto pt-4 border-t border-base-content/5">
+                {navItems.filter(item => item.href.startsWith('/admin')).map((item) => {
+                  const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
+                  const label = language === 'en' ? item.label_en : item.label_es;
+                  const Icon = item.icon;
                   
                   return (
-                    <li key={app.id}>
+                    <li key={item.href}>
                       <Link
-                        href={href}
+                        href={item.href}
                         onClick={onCloseMobile}
                         className={cn(
                           "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
@@ -143,7 +206,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
                         )}
                         title={label}
                       >
-                        <AppIcon className={cn("w-5 h-5 shrink-0", isActive && "text-white")} />
+                        <Icon className={cn("w-5 h-5 shrink-0", isActive && "text-white")} />
                         <span className={cn(
                           "whitespace-nowrap transition-all font-medium overflow-hidden",
                           collapsed ? "lg:opacity-0 lg:w-0" : "opacity-100 lg:w-auto"
@@ -155,8 +218,8 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
                   );
                 })}
               </ul>
-            )}
-          </div>
+            </div>
+          )}
         </nav>
 
         {/* Footer Toggle (Desktop) */}
