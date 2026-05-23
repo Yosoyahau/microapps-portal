@@ -46,6 +46,15 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
   const [step, setStep] = useState<"hidden" | "confetti" | "onboarding">(initialShow ? "confetti" : "hidden");
 
   useEffect(() => {
+    // Check if already closed in this session
+    try {
+      if (sessionStorage.getItem("welcomeClosed") === "true") {
+        return;
+      }
+    } catch {
+      // Ignore
+    }
+
     // Check if new user via localStorage (fallback)
     const isNew = localStorage.getItem("showWelcome");
     if (isNew === "true" || initialShow) {
@@ -61,6 +70,15 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
     }
   }, [initialShow]);
 
+  const handleClose = () => {
+    try {
+      sessionStorage.setItem("welcomeClosed", "true");
+    } catch {
+      // Ignore
+    }
+    setStep("hidden");
+  };
+
   if (step === "hidden") return null;
 
   return (
@@ -68,7 +86,7 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
       <div 
         className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
         onClick={(e) => {
-          if (e.target === e.currentTarget) setStep("hidden");
+          if (e.target === e.currentTarget) handleClose();
         }}
       >
         
@@ -108,7 +126,7 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
         {step === "onboarding" && (
           <div className="relative w-full max-w-xl p-8 rounded-3xl bg-linear-to-br from-[#1a103c] to-[#0A0520] border border-white/20 shadow-[0_0_50px_rgba(124,58,237,0.3)] flex flex-col animate-in slide-in-from-right-8 fade-in duration-500">
             <button 
-              onClick={() => setStep("hidden")} 
+              onClick={handleClose} 
               className="absolute top-4 right-4 p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-colors"
             >
               <X className="w-5 h-5" />
@@ -170,7 +188,7 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
             </div>
 
             <button 
-              onClick={() => setStep("hidden")}
+              onClick={handleClose}
               className="w-full py-4 rounded-xl bg-linear-to-r from-primary to-accent-blue text-white font-semibold hover:opacity-90 transition-opacity shadow-[0_0_20px_rgba(124,58,237,0.4)]"
             >
               {language === "en" ? "Understood, let's go!" : "Entendido, ¡vamos allá!"}
