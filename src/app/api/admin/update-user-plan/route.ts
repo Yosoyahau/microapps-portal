@@ -26,6 +26,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: updateError.message }, { status: 400 });
     }
 
+    if (!planId) {
+      // Clear overrides on plan reset so they can test trials fresh
+      const { error: overrideError } = await supabaseAdmin
+        .from('user_app_overrides')
+        .delete()
+        .eq('user_id', userId);
+        
+      if (overrideError) {
+        console.error("Failed to delete user overrides:", overrideError);
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch (err) {
     const error = err as Error;
