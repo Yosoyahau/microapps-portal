@@ -22,23 +22,28 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
   const supabase = createClient();
 
   const [role, setRole] = useState<string | null>(null);
+  const [planSlug, setPlanSlug] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchRole = async () => {
+    const fetchUserDetails = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         const { data } = await supabase
           .from('users')
-          .select('role')
+          .select('role, plan_id, plans(slug)')
           .eq('id', user.id)
           .single();
         if (data) {
           setRole(data.role);
+          const plansObj = data.plans as { slug: string } | null;
+          if (plansObj?.slug) {
+            setPlanSlug(plansObj.slug);
+          }
         }
       }
     };
     
-    fetchRole();
+    fetchUserDetails();
   }, [supabase]);
 
   const navItems = [
@@ -53,14 +58,18 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
       icon: LayoutGrid,
       label_en: "Micro Apps",
       label_es: "Micro Apps"
-    },
-    {
+    }
+  ];
+
+  // Only show planes if user is not on professional plan
+  if (planSlug !== 'professional') {
+    navItems.push({
       href: "/plans",
       icon: CreditCard,
       label_en: "Plans",
       label_es: "Planes"
-    }
-  ];
+    });
+  }
 
   if (role === 'admin') {
     navItems.push(

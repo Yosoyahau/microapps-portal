@@ -4,8 +4,10 @@ import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { WelcomeConfetti } from "@/components/ui/WelcomeConfetti";
+import { ProCelebration } from "@/components/ui/ProCelebration";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useTranslation } from "@/hooks/useTranslation";
+import { createClient } from "@/lib/supabase/client";
 
 export function ClientDashboardLayout({
   children,
@@ -16,6 +18,7 @@ export function ClientDashboardLayout({
 }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [showProCelebration, setShowProCelebration] = useState(false);
   
   const { toast } = useToast();
   const { language } = useTranslation();
@@ -30,6 +33,25 @@ export function ClientDashboardLayout({
           : "¡Pago procesado con éxito! Tu plan ha sido actualizado.",
         type: "success"
       });
+      
+      // Check if user upgraded specifically to Professional to trigger custom celebration
+      const checkProfessionalUpgrade = async () => {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data } = await supabase
+            .from('users')
+            .select('plans(slug)')
+            .eq('id', user.id)
+            .single();
+          const plansObj = data?.plans as { slug: string } | null;
+          if (plansObj?.slug === 'professional') {
+            setShowProCelebration(true);
+          }
+        }
+      };
+      
+      checkProfessionalUpgrade();
       
       // Clean up search parameters from browser history
       const newUrl = window.location.pathname;
@@ -82,6 +104,7 @@ export function ClientDashboardLayout({
         </main>
       </div>
       <WelcomeConfetti initialShow={showWelcome} />
+      <ProCelebration isOpen={showProCelebration} onClose={() => setShowProCelebration(false)} />
     </div>
   );
 }
