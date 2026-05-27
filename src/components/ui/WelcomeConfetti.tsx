@@ -101,6 +101,8 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
       // Ignore
     }
     setStep("hidden");
+    // Redirect to apps page to choose their trial application
+    window.location.href = "/apps";
   };
 
   if (step === "hidden") return null;

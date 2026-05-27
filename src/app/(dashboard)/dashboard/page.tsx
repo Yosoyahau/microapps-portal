@@ -12,6 +12,7 @@ export default function DashboardPage() {
   const { language } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [hasPlan, setHasPlan] = useState(false);
+  const [isTrialPending, setIsTrialPending] = useState(false);
   const supabase = createClient();
 
   useEffect(() => {
@@ -20,11 +21,15 @@ export default function DashboardPage() {
       if (user) {
         const { data } = await supabase
           .from('users')
-          .select('plan_id, plan_source')
+          .select('plan_id, plan_source, trial_ends_at')
           .eq('id', user.id)
           .single();
-        if (data && (data.plan_id || data.plan_source)) {
-          setHasPlan(true);
+        if (data) {
+          if (data.plan_id || data.plan_source) {
+            setHasPlan(true);
+          } else if (data.trial_ends_at && new Date(data.trial_ends_at) > new Date()) {
+            setIsTrialPending(true);
+          }
         }
       }
       setLoading(false);
@@ -77,20 +82,30 @@ export default function DashboardPage() {
           <div className="space-y-4 max-w-2xl relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-xs font-bold text-primary uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5" />
-              {language === 'en' ? 'Get Started' : 'Comienza Aquí'}
+              {isTrialPending 
+                ? (language === 'en' ? 'Trial Active' : 'Prueba Activa') 
+                : (language === 'en' ? 'Get Started' : 'Comienza Aquí')}
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold text-white leading-tight">
-              {language === 'en' ? 'Start Your 7-Day Free Trial' : 'Comienza tu Prueba Gratuita de 7 Días'}
+              {isTrialPending
+                ? (language === 'en' ? 'Choose Your Free Trial App' : 'Elige tu Aplicación de Prueba Gratis')
+                : (language === 'en' ? 'Start Your 7-Day Free Trial' : 'Comienza tu Prueba Gratuita de 7 Días')}
             </h2>
             <p className="text-white/70 text-base md:text-lg">
-              {language === 'en' 
-                ? 'Select a plan or activate your 7-day trial to start using our AI Micro-Apps right away.'
-                : 'Elige un plan o activa tu prueba gratuita de 7 días para empezar a usar nuestras Micro-Apps de IA ahora mismo.'}
+              {isTrialPending
+                ? (language === 'en' 
+                    ? 'Your 7-day free trial is active! Choose the first AI micro-app you want to unlock and start using immediately.'
+                    : '¡Tu prueba gratuita de 7 días ya está activa! Elige la primera micro-app de IA que deseas desbloquear y usar inmediatamente.')
+                : (language === 'en' 
+                    ? 'Select a plan or activate your 7-day trial to start using our AI Micro-Apps right away.'
+                    : 'Elige un plan o activa tu prueba gratuita de 7 días para empezar a usar nuestras Micro-Apps de IA ahora mismo.')}
             </p>
           </div>
-          <Link href="/plans" className="relative z-10 shrink-0 w-full md:w-auto">
+          <Link href={isTrialPending ? "/apps" : "/plans"} className="relative z-10 shrink-0 w-full md:w-auto">
             <GlowButton variant="primary" className="w-full md:w-auto py-3 px-8 text-base font-bold flex items-center justify-center gap-2">
-              {language === 'en' ? 'Choose Plan / Start Trial' : 'Elegir Plan / Iniciar Prueba'}
+              {isTrialPending
+                ? (language === 'en' ? 'Select Trial App' : 'Elegir App de Prueba')
+                : (language === 'en' ? 'Choose Plan / Start Trial' : 'Elegir Plan / Iniciar Prueba')}
               <ArrowRight className="w-5 h-5" />
             </GlowButton>
           </Link>
@@ -98,38 +113,38 @@ export default function DashboardPage() {
       )}
 
       <div className="relative rounded-3xl overflow-hidden">
-        {(!hasPlan && !loading) && (
-          <div className="absolute inset-0 bg-[#0f0a1c]/60 backdrop-filter backdrop-blur-md flex items-center justify-center z-20">
-            <div className="bg-base-100/90 border border-white/10 p-8 rounded-2xl shadow-xl text-center">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-xs font-bold text-primary uppercase tracking-wider mb-4">
-                {language === 'en' ? 'Preview Mode' : 'Modo Vista Previa'}
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">
-                {language === 'en' ? 'Your Future Dashboard' : 'Tu Futuro Panel de Control'}
-              </h3>
-              <p className="text-white/60 text-sm">
-                {language === 'en'
-                  ? 'This is a preview of what your dashboard will look like. Activate your 7‑day trial or select a plan to unlock live stats, micro‑apps, and more!'
-                  : 'Esta es una vista previa de cómo se verá tu panel. ¡Activa tu prueba de 7 días o elige un plan para desbloquear estadísticas en vivo, micro‑apps y más!'}
-              </p>
-            </div>
-          </div>
-        )}
-
         {!hasPlan && !loading && (
-          <div className="absolute inset-0 bg-[#0f0a1c]/60 backdrop-blur-[4px] z-20 flex items-center justify-center p-6 text-center">
-            <div className="max-w-md bg-base-100/90 border border-white/10 p-8 rounded-2xl shadow-2xl backdrop-blur-md space-y-4">
+          <div className="absolute inset-0 bg-[#0f0a1c]/65 backdrop-blur-[6px] z-20 flex items-center justify-center p-6 text-center">
+            <div className="max-w-md bg-base-100/95 border border-white/10 p-8 rounded-2xl shadow-2xl backdrop-blur-md space-y-5 animate-in zoom-in-95 duration-300">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-xs font-bold text-primary uppercase tracking-wider">
-                {language === 'en' ? 'Preview Mode' : 'Modo Vista Previa'}
+                {isTrialPending 
+                  ? (language === 'en' ? 'Action Required' : 'Acción Requerida')
+                  : (language === 'en' ? 'Preview Mode' : 'Modo Vista Previa')}
               </div>
               <h3 className="text-xl font-bold text-white">
-                {language === 'en' ? 'Your Future Dashboard' : 'Tu Futuro Panel de Control'}
+                {isTrialPending
+                  ? (language === 'en' ? 'Unlock Your Dashboard' : 'Desbloquea tu Panel de Control')
+                  : (language === 'en' ? 'Your Future Dashboard' : 'Tu Futuro Panel de Control')}
               </h3>
               <p className="text-white/60 text-sm leading-relaxed">
-                {language === 'en' 
-                  ? 'This is a preview of what your dashboard will look like. Activate your 7-day trial or select a plan to unlock live stats, micro-apps, and more!'
-                  : 'Esta es una vista previa de cómo se verá tu panel. ¡Activa tu prueba de 7 días o elige un plan para desbloquear estadísticas en vivo, micro-apps y más!'}
+                {isTrialPending
+                  ? (language === 'en' 
+                      ? 'You have a 7-day free trial active! Select your first trial AI application to unlock live stats, micro-apps, and full features of your dashboard.'
+                      : '¡Tienes una prueba gratuita de 7 días activa! Selecciona tu primera aplicación de prueba de IA para desbloquear las estadísticas en vivo, micro-apps y todas las funciones de tu panel.')
+                  : (language === 'en' 
+                      ? 'This is a preview of what your dashboard will look like. Activate your 7-day trial or select a plan to unlock live stats, micro-apps, and more!'
+                      : 'Esta es una vista previa de cómo se verá tu panel. ¡Activa tu prueba de 7 días o elige un plan para desbloquear estadísticas en vivo, micro-apps y más!')}
               </p>
+              {isTrialPending && (
+                <div className="flex justify-center pt-2">
+                  <Link href="/apps">
+                    <GlowButton variant="primary" className="py-3 px-8 text-sm font-bold flex items-center justify-center gap-2">
+                      {language === 'en' ? 'Select my AI App' : 'Elegir mi App de IA'}
+                      <ArrowRight className="w-4 h-4" />
+                    </GlowButton>
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         )}
