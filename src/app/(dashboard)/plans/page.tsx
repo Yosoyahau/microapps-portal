@@ -16,7 +16,7 @@ export default async function PlansPage() {
 
   const { data: userData } = await supabase
     .from('users')
-    .select('plan_id')
+    .select('plan_id, plan_source')
     .eq('id', user.id)
     .single();
 
@@ -59,8 +59,14 @@ export default async function PlansPage() {
     };
   });
 
+  const hasActivePlanOrTrial = userData?.plan_id !== null || userData?.plan_source === 'trial';
+  
+  const filteredPlans = hasActivePlanOrTrial
+    ? normalizedPlans.filter(p => p.slug !== 'prueba-7-dias')
+    : normalizedPlans;
+
   // Sort plans: "prueba-7-dias" first, then standard plans by price ascending
-  const sortedPlans = [...normalizedPlans].sort((a, b) => {
+  const sortedPlans = [...filteredPlans].sort((a, b) => {
     if (a.slug === 'prueba-7-dias') return -1;
     if (b.slug === 'prueba-7-dias') return 1;
     return a.price_monthly - b.price_monthly;
