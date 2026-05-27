@@ -59,11 +59,17 @@ export default async function PlansPage() {
     };
   });
 
-  const hasActivePlanOrTrial = userData?.plan_id !== null || userData?.plan_source === 'trial';
-  
-  const filteredPlans = hasActivePlanOrTrial
-    ? normalizedPlans.filter(p => p.slug !== 'prueba-7-dias')
-    : normalizedPlans;
+  let currentPlanPrice = -1; // If no plan/trial at all, they see all plans (including trial, which is $0)
+  if (userData?.plan_id) {
+    const currentPlan = normalizedPlans.find(p => p.id === userData.plan_id);
+    if (currentPlan) {
+      currentPlanPrice = currentPlan.price_monthly;
+    }
+  } else if (userData?.plan_source === 'trial') {
+    currentPlanPrice = 0; // If they have trial, they only see plans with price > 0
+  }
+
+  const filteredPlans = normalizedPlans.filter(p => p.price_monthly > currentPlanPrice);
 
   // Sort plans: "prueba-7-dias" first, then standard plans by price ascending
   const sortedPlans = [...filteredPlans].sort((a, b) => {

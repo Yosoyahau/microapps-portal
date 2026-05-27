@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { Check, LayoutGrid, Loader2 } from "lucide-react";
+import { Check, LayoutGrid, Loader2, Star, ArrowRight } from "lucide-react";
 import { GlowButton } from "@/components/ui/GlowButton";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 interface AppInfo {
   name_en: string;
@@ -79,6 +80,51 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
       setLoadingPlanId(null);
     }
   };
+
+  if (plans.length === 0) {
+    return (
+      <div className="space-y-12 max-w-7xl mx-auto">
+        <div className="text-center max-w-3xl mx-auto space-y-4">
+          <h1 className="text-4xl lg:text-5xl font-bold bg-linear-to-r from-white to-white/60 bg-clip-text text-transparent">
+            {language === 'en' ? 'Choose Your Power' : 'Elige tu Poder'}
+          </h1>
+          <p className="text-white/60 text-lg">
+            {language === 'en' 
+              ? 'Unlock the full potential of AI with a plan that scales with your needs.' 
+              : 'Desbloquea todo el potencial de la IA con un plan que escala con tus necesidades.'}
+          </p>
+        </div>
+
+        <div className="max-w-2xl mx-auto">
+          <div className="relative flex flex-col items-center text-center bg-[#0f0a1c] border border-primary/30 shadow-[0_0_40px_rgba(124,58,237,0.2)] rounded-3xl p-8 md:p-12 space-y-6 overflow-hidden">
+            <div className="absolute -inset-24 bg-primary/10 blur-3xl rounded-full opacity-50 pointer-events-none" />
+            <div className="w-16 h-16 rounded-full bg-primary/20 text-primary flex items-center justify-center border border-primary/50 relative shadow-[0_0_20px_rgba(124,58,237,0.4)] animate-pulse">
+              <Star className="w-8 h-8 text-primary" />
+            </div>
+            
+            <h2 className="text-2xl md:text-3xl font-extrabold text-white">
+              {language === 'en' ? 'You Have the Ultimate Power!' : '¡Ya tienes el Poder Máximo!'}
+            </h2>
+            
+            <p className="text-white/70 max-w-md text-sm md:text-base leading-relaxed">
+              {language === 'en'
+                ? 'You are subscribed to our Professional plan. You have unlimited access to all AI micro-apps and advanced premium features!'
+                : 'Estás suscrito a nuestro plan Profesional. ¡Tienes acceso ilimitado a todas las micro-apps de IA y funciones premium avanzadas!'}
+            </p>
+            
+            <div className="pt-4">
+              <Link href="/apps">
+                <GlowButton variant="primary" className="py-3 px-8 text-base font-bold flex items-center justify-center gap-2">
+                  {language === 'en' ? 'Go to my Apps' : 'Ir a mis Aplicaciones'}
+                  <ArrowRight className="w-5 h-5" />
+                </GlowButton>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 max-w-7xl mx-auto">
