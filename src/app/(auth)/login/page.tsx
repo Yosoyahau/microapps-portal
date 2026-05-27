@@ -22,6 +22,10 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const signupLink = `/signup${searchParams.get("redirect") ? `?redirect=${encodeURIComponent(redirectUrl)}` : ''}`;
+
+
   useEffect(() => {
     if (searchParams.get("verified") === "true") {
       toast({
@@ -128,7 +132,7 @@ function LoginForm() {
 
         <div className="text-center mt-6">
           <Link 
-            href="/signup" 
+            href={signupLink} 
             className="text-sm text-white/60 hover:text-white transition-colors"
           >
             {language === "en" ? "Don't have an account? Sign up" : "¿No tienes cuenta? Regístrate"}

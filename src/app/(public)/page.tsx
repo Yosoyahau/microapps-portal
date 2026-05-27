@@ -108,7 +108,7 @@ export default function LandingPage() {
               Login
             </button>
           </Link>
-          <Link href="/dashboard">
+          <Link href={isAuthenticated ? "/dashboard" : "/signup"}>
             <button className="text-sm font-medium hover:text-primary transition-colors">
               {t.ctaDashboard}
             </button>
@@ -127,12 +127,12 @@ export default function LandingPage() {
         </p>
 
         <div className="flex flex-col sm:flex-row items-center gap-4">
-          <Link href="/dashboard">
+          <Link href={isAuthenticated ? "/dashboard" : "/signup"}>
             <button className="px-8 py-4 text-lg rounded-xl bg-primary text-white hover:bg-primary/80 transition-colors font-medium flex items-center gap-2">
               {t.ctaMain} <ArrowRight className="w-5 h-5" />
             </button>
           </Link>
-          <Link href="#pricing">
+          <Link href={isAuthenticated ? "/dashboard" : "/signup"}>
             <button className="px-8 py-4 text-lg rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium flex items-center gap-2">
               {t.ctaDashboard} <ArrowRight className="w-5 h-5" />
             </button>
@@ -176,7 +176,14 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <Link href={plan.price === 0 ? "/dashboard" : "/plans"} className="mt-auto relative">
+                <Link 
+                  href={
+                    isAuthenticated 
+                      ? (plan.price === 0 ? "/dashboard" : "/plans") 
+                      : (plan.price === 0 ? "/signup" : "/signup?redirect=/plans")
+                  } 
+                  className="mt-auto relative"
+                >
                   {plan.highlight ? (
                     <GlowButton variant="primary" className="w-full py-3">
                       {language === 'en' ? 'Subscribe' : 'Suscribirse'}

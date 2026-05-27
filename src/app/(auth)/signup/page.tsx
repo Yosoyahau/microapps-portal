@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, User, Loader2 } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -11,10 +11,11 @@ import { GlowButton } from "@/components/ui/GlowButton";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/ToastProvider";
 
-export default function SignUpPage() {
+function SignUpForm() {
   const { language } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const supabase = createClient();
 
   const [firstName, setFirstName] = useState("");
@@ -83,17 +84,23 @@ export default function SignUpPage() {
     } else {
       localStorage.setItem("showWelcome", "true");
       document.cookie = "showWelcome=true; path=/; max-age=60";
+      
+      const redirectUrl = searchParams.get("redirect") || "/dashboard";
+      
       if (data?.session) {
-        router.push("/dashboard");
+        router.push(redirectUrl);
       } else {
         toast({
           title: language === "en" ? "Check your email to verify your account." : "Revisa tu correo para verificar tu cuenta.",
           type: "success",
         });
-        router.push("/login");
+        router.push(`/login?verified=true&redirect=${encodeURIComponent(redirectUrl)}`);
       }
     }
   };
+
+  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const loginLink = `/login${searchParams.get("redirect") ? `?redirect=${encodeURIComponent(redirectUrl)}` : ''}`;
 
   return (
     <GlassCard className="w-full">
@@ -154,7 +161,7 @@ export default function SignUpPage() {
 
         <div className="text-center mt-6">
           <Link 
-            href="/login" 
+            href={loginLink} 
             className="text-sm text-white/60 hover:text-white transition-colors"
           >
             {language === "en" ? "Already have an account? Sign in" : "¿Ya tienes cuenta? Inicia sesión"}
@@ -162,5 +169,17 @@ export default function SignUpPage() {
         </div>
       </form>
     </GlassCard>
+  );
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={
+      <GlassCard className="w-full flex items-center justify-center min-h-[450px]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </GlassCard>
+    }>
+      <SignUpForm />
+    </Suspense>
   );
 }
