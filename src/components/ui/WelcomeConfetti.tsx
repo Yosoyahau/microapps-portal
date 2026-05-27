@@ -110,7 +110,8 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
   return (
     <>
       <div 
-        className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+        className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+        style={{ zIndex: 99998 }}
         onClick={(e) => {
           if (e.target === e.currentTarget) handleClose();
         }}

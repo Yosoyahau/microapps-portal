@@ -56,7 +56,8 @@ export function ProCelebration({ isOpen, onClose }: ProCelebrationProps) {
   return (
     <>
       <div 
-        className="fixed inset-0 z-[150] bg-black/75 backdrop-blur-xl flex items-center justify-center p-4"
+        className="fixed inset-0 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4"
+        style={{ zIndex: 99999 }}
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
