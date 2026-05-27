@@ -80,20 +80,15 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
   }, [step]);
 
   useEffect(() => {
-    // 1. Check if already closed in this session
-    try {
-      if (sessionStorage.getItem("welcomeClosed") === "true") {
-        setStep("hidden");
-        return;
-      }
-    } catch {
-      // Ignore
-    }
-
     const checkAndTriggerWelcome = async () => {
-      // 2. Check if new user via localStorage (fallback) or initialShow passed from server
+      // 1. Check if new user via localStorage (fallback) or initialShow passed from server
       const isNew = localStorage.getItem("showWelcome") === "true";
       if (isNew || initialShow) {
+        // Reset any stale session block since this is definitively a new signup!
+        try {
+          sessionStorage.removeItem("welcomeClosed");
+        } catch {}
+
         // Clear immediately so it never runs again
         localStorage.removeItem("showWelcome");
         document.cookie = "showWelcome=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0";
@@ -103,6 +98,16 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
           fireConfetti();
         }, 150);
         return;
+      }
+
+      // 2. Check if already closed in this session (only for standard/older users)
+      try {
+        if (sessionStorage.getItem("welcomeClosed") === "true") {
+          setStep("hidden");
+          return;
+        }
+      } catch {
+        // Ignore
       }
 
       // 3. Data-driven fallback: If the user was created in the last 15 minutes,

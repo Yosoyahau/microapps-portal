@@ -82,6 +82,9 @@ function SignUpForm() {
         type: "error",
       });
     } else {
+      try {
+        sessionStorage.removeItem("welcomeClosed");
+      } catch (e) {}
       localStorage.setItem("showWelcome", "true");
       document.cookie = "showWelcome=true; path=/; max-age=60";
       
