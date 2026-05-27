@@ -152,7 +152,7 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
                         <span className="truncate max-w-[120px]">{appName}</span>
                       </div>
                     );
-                  })
+                  })}
                 </div>
               </div>
 
