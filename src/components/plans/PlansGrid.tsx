@@ -150,7 +150,7 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
             <div 
               key={plan.id}
               className={cn(
-                "relative flex flex-col bg-[#0f0a1c] border rounded-3xl p-8 transition-all duration-300 hover:scale-[1.02]",
+                "relative flex flex-col h-full bg-[#0f0a1c] border rounded-3xl p-8 transition-all duration-300 hover:scale-[1.02]",
                 isPro ? "border-primary/50 shadow-[0_0_30px_rgba(124,58,237,0.15)]" : "border-white/10 hover:border-white/20"
               )}
             >
@@ -168,7 +168,7 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
                 </div>
               )}
 
-              <div className="mb-6">
+              <div className={cn("mb-6", isPro ? "pt-4" : "")}>
                 <h3 className="text-xl font-bold text-white mb-2">{name}</h3>
                 <div className="flex items-baseline gap-1">
                   <span className="text-4xl font-black text-white">${plan.price_monthly}</span>

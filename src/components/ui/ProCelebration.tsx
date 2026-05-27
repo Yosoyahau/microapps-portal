@@ -14,11 +14,20 @@ interface ProCelebrationProps {
 const fireCelebrationConfetti = () => {
   const duration = 5000;
   const animationEnd = Date.now() + duration;
-  const defaults = { startVelocity: 35, spread: 360, ticks: 80, zIndex: 200 };
+  const defaults = { startVelocity: 35, spread: 360, ticks: 80, zIndex: 999999 };
 
   const randomInRange = (min: number, max: number) => {
     return Math.random() * (max - min) + min;
   };
+
+  let starShape: any = null;
+  try {
+    starShape = (confetti as any).shapeFromPath({
+      path: 'M 12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9 Z'
+    });
+  } catch (e) {
+    // Fallback if not supported
+  }
 
   const interval = setInterval(function() {
     const timeLeft = animationEnd - Date.now();
@@ -29,9 +38,21 @@ const fireCelebrationConfetti = () => {
 
     const particleCount = 60 * (timeLeft / duration);
     
-    // Confetti rain from different angles
-    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
-    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+    // Confetti rain of golden stars from different angles
+    confetti({ 
+      ...defaults, 
+      particleCount, 
+      origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+      colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
+      shapes: starShape ? [starShape] : ['circle', 'square']
+    });
+    confetti({ 
+      ...defaults, 
+      particleCount, 
+      origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+      colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
+      shapes: starShape ? [starShape] : ['circle', 'square']
+    });
   }, 200);
 };
 

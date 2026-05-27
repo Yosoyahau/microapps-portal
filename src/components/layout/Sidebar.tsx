@@ -35,9 +35,10 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
           .single();
         if (data) {
           setRole(data.role);
-          const plansObj = data.plans as { slug: string } | null;
-          if (plansObj?.slug) {
-            setPlanSlug(plansObj.slug);
+          const plansObj = data.plans as unknown as { slug: string } | { slug: string }[] | null;
+          const slugVal = Array.isArray(plansObj) ? plansObj[0]?.slug : plansObj?.slug;
+          if (slugVal) {
+            setPlanSlug(slugVal);
           }
         }
       }

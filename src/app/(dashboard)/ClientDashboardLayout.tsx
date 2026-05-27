@@ -44,8 +44,9 @@ export function ClientDashboardLayout({
             .select('plans(slug)')
             .eq('id', user.id)
             .single();
-          const plansObj = data?.plans as { slug: string } | null;
-          if (plansObj?.slug === 'professional') {
+          const plansObj = data?.plans as unknown as { slug: string } | { slug: string }[] | null;
+          const planSlug = Array.isArray(plansObj) ? plansObj[0]?.slug : plansObj?.slug;
+          if (planSlug === 'professional') {
             setShowProCelebration(true);
           }
         }

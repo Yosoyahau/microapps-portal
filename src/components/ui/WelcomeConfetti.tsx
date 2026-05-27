@@ -13,10 +13,19 @@ const ICON_MAP: Record<string, any> = {
 const fireConfetti = () => {
   const duration = 4000;
   const animationEnd = Date.now() + duration;
-  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 999999 };
 
   function randomInRange(min: number, max: number) {
     return Math.random() * (max - min) + min;
+  }
+
+  let starShape: any = null;
+  try {
+    starShape = (confetti as any).shapeFromPath({
+      path: 'M 12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9 Z'
+    });
+  } catch (e) {
+    // Fallback if not supported
   }
 
   const interval = setInterval(function() {
@@ -34,23 +43,24 @@ const fireConfetti = () => {
       particleCount,
       origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
       colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
-      shapes: ['star']
+      shapes: starShape ? [starShape] : ['circle', 'square']
     });
     confetti({
       ...defaults,
       particleCount,
       origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
       colors: ['#FFE400', '#FFBD00', '#E89400', '#FFCA6C', '#FDFFB8'],
-      shapes: ['star']
+      shapes: starShape ? [starShape] : ['circle', 'square']
     });
   }, 250);
 };
 
 export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean }) {
   const { language } = useTranslation();
-  const [step, setStep] = useState<"hidden" | "confetti" | "onboarding">(initialShow ? "confetti" : "hidden");
+  const [step, setStep] = useState<"hidden" | "confetti" | "onboarding">("hidden");
   const [apps, setApps] = useState<any[]>([]);
   const [loadingApps, setLoadingApps] = useState(false);
+
 
   useEffect(() => {
     if (step === "onboarding") {
@@ -70,28 +80,63 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
   }, [step]);
 
   useEffect(() => {
-    // Check if already closed in this session
+    // 1. Check if already closed in this session
     try {
       if (sessionStorage.getItem("welcomeClosed") === "true") {
+        setStep("hidden");
         return;
       }
     } catch {
       // Ignore
     }
 
-    // Check if new user via localStorage (fallback)
-    const isNew = localStorage.getItem("showWelcome");
-    if (isNew === "true" || initialShow) {
-      // Remove it so it only runs once
-      localStorage.removeItem("showWelcome");
-      document.cookie = "showWelcome=; path=/; max-age=0";
-      
-      // Show instantly after mount
-      setTimeout(() => {
-        setStep((prev) => prev === "hidden" ? "confetti" : prev);
-        fireConfetti();
-      }, 100);
-    }
+    const checkAndTriggerWelcome = async () => {
+      // 2. Check if new user via localStorage (fallback) or initialShow passed from server
+      const isNew = localStorage.getItem("showWelcome") === "true";
+      if (isNew || initialShow) {
+        // Clear immediately so it never runs again
+        localStorage.removeItem("showWelcome");
+        document.cookie = "showWelcome=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0";
+        
+        setStep("confetti");
+        setTimeout(() => {
+          fireConfetti();
+        }, 150);
+        return;
+      }
+
+      // 3. Data-driven fallback: If the user was created in the last 15 minutes,
+      // it means they just registered (perfect for email verification workflows!)
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: userData } = await supabase
+            .from("users")
+            .select("created_at")
+            .eq("id", user.id)
+            .single();
+
+          if (userData?.created_at) {
+            const createdTime = new Date(userData.created_at).getTime();
+            const now = Date.now();
+            const diffMinutes = (now - createdTime) / 1000 / 60;
+
+            if (diffMinutes < 15) {
+              // Show instantly
+              setStep("confetti");
+              setTimeout(() => {
+                fireConfetti();
+              }, 150);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error checking welcome status:", err);
+      }
+    };
+
+    checkAndTriggerWelcome();
   }, [initialShow]);
 
   const handleClose = () => {
@@ -100,6 +145,8 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
     } catch {
       // Ignore
     }
+    localStorage.removeItem("showWelcome");
+    document.cookie = "showWelcome=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0";
     setStep("hidden");
     // Redirect to apps page to choose their trial application
     window.location.href = "/apps";

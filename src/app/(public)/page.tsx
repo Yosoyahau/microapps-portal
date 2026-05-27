@@ -154,7 +154,8 @@ export default function LandingPage() {
             {plans.map((plan, idx) => (
               <GlassCard
                 key={idx}
-                className={`p-6 flex flex-col relative overflow-hidden group transition-all ${
+                overflowVisible={true}
+                className={`p-6 flex flex-col h-full relative group transition-all ${
                   plan.highlight ? 'border-primary/50 hover:border-primary shadow-[0_0_30px_rgba(124,58,237,0.15)]' : 'hover:border-white/30'
                 }`}
               >
@@ -168,7 +169,7 @@ export default function LandingPage() {
                 {plan.highlight && (
                   <div className="absolute -inset-24 bg-primary/10 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
                 )}
-                <div className="mb-6 relative">
+                <div className={`mb-6 relative ${plan.badge ? 'pt-4' : ''}`}>
                   <h3 className="text-lg font-bold text-white/80 mb-2">{plan.name}</h3>
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-extrabold">${plan.price}</span>
