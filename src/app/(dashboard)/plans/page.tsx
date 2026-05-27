@@ -11,7 +11,7 @@ export default async function PlansPage() {
   const { data: { user } } = await supabase.auth.getUser();
   
   if (!user) {
-    redirect('/login');
+    redirect('/login?redirect=/plans');
   }
 
   const { data: userData } = await supabase
@@ -35,6 +35,7 @@ export default async function PlansPage() {
   const normalizedPlans = (plans || []).map((plan) => {
     const planObj = plan as {
       id: string;
+      slug: string;
       name_en: string;
       name_es: string;
       price_monthly: number;
@@ -58,5 +59,12 @@ export default async function PlansPage() {
     };
   });
 
-  return <PlansGrid plans={normalizedPlans} userPlanId={userData?.plan_id} />;
+  // Sort plans: "prueba-7-dias" first, then standard plans by price ascending
+  const sortedPlans = [...normalizedPlans].sort((a, b) => {
+    if (a.slug === 'prueba-7-dias') return -1;
+    if (b.slug === 'prueba-7-dias') return 1;
+    return a.price_monthly - b.price_monthly;
+  });
+
+  return <PlansGrid plans={sortedPlans} userPlanId={userData?.plan_id} />;
 }

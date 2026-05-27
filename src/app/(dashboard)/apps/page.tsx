@@ -16,7 +16,6 @@ export default async function AppsPage() {
   const { data: apps } = await supabase
     .from('micro_apps')
     .select('id, slug, name_en, name_es, description_en, description_es, icon, access_tier')
-    .eq('is_active', true)
     .order('created_at', { ascending: true });
 
   return <AppsGrid apps={apps || []} accessibleSlugs={accessibleSlugs} />;

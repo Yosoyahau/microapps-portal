@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { useTranslation } from "@/hooks/useTranslation";
-import { X, Sparkles, Rocket, BarChart3, ShieldCheck } from "lucide-react";
+import { X, Sparkles, Rocket, BarChart3, ShieldCheck, PenTool, Mail, Briefcase, Share2, Video, LayoutGrid, FileText, MessageSquare, Zap, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+const ICON_MAP: Record<string, any> = {
+  PenTool, Mail, Briefcase, Share2, Video, LayoutGrid, Sparkles, FileText, MessageSquare, Zap
+};
 
 const fireConfetti = () => {
   const duration = 4000;
@@ -44,6 +49,25 @@ const fireConfetti = () => {
 export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean }) {
   const { language } = useTranslation();
   const [step, setStep] = useState<"hidden" | "confetti" | "onboarding">(initialShow ? "confetti" : "hidden");
+  const [apps, setApps] = useState<any[]>([]);
+  const [loadingApps, setLoadingApps] = useState(false);
+
+  useEffect(() => {
+    if (step === "onboarding") {
+      setLoadingApps(true);
+      const supabase = createClient();
+      supabase
+        .from('micro_apps')
+        .select('id, slug, name_en, name_es, description_en, description_es, icon')
+        .order('created_at', { ascending: true })
+        .then(({ data }) => {
+          if (data) {
+            setApps(data);
+          }
+          setLoadingApps(false);
+        });
+    }
+  }, [step]);
 
   useEffect(() => {
     // Check if already closed in this session
@@ -144,47 +168,38 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
             </div>
 
             <div className="space-y-4 mb-8">
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-white/5 border border-white/5">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-primary/20 text-primary flex items-center justify-center">
-                  <Rocket className="w-6 h-6" />
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-primary mb-2">
+                {language === "en" ? "Available AI Micro-Apps" : "Micro-Apps de IA Disponibles"}
+              </h3>
+              
+              {loadingApps ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
                 </div>
-                <div>
-                  <h3 className="text-white font-semibold mb-1">
-                    {language === "en" ? "Centralized Access" : "Acceso Centralizado"}
-                  </h3>
-                  <p className="text-sm text-white/50">
-                    {language === "en" ? "All your micro-applications just one click away." : "Todas tus micro-aplicaciones a un solo clic de distancia."}
-                  </p>
+              ) : (
+                <div className="space-y-3 max-h-[280px] overflow-y-auto pr-2 custom-scrollbar">
+                  {apps.map((app, idx) => {
+                    const name = language === 'en' ? app.name_en : app.name_es;
+                    const description = language === 'en' ? app.description_en : app.description_es;
+                    const AppIcon = ICON_MAP[app.icon] ?? Sparkles;
+                    
+                    return (
+                      <div 
+                        key={app.id || idx}
+                        className="flex items-start gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/10 transition-all duration-300"
+                      >
+                        <div className="w-12 h-12 shrink-0 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
+                          <AppIcon className="w-6 h-6" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-white font-semibold mb-1 text-sm sm:text-base truncate">{name}</h4>
+                          <p className="text-xs text-white/50 leading-relaxed line-clamp-2">{description}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-white/5 border border-white/5">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-accent-pink/20 text-accent-pink flex items-center justify-center">
-                  <BarChart3 className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold mb-1">
-                    {language === "en" ? "Total Control" : "Control Total"}
-                  </h3>
-                  <p className="text-sm text-white/50">
-                    {language === "en" ? "Monitor performance, users, and activity in real-time." : "Monitorea el rendimiento, usuarios y actividad en tiempo real."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-white/5 border border-white/5">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-accent-blue/20 text-accent-blue flex items-center justify-center">
-                  <ShieldCheck className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold mb-1">
-                    {language === "en" ? "Secure Environment" : "Entorno Seguro"}
-                  </h3>
-                  <p className="text-sm text-white/50">
-                    {language === "en" ? "Your information protected with cutting-edge technology." : "Tu información protegida con tecnología de última generación."}
-                  </p>
-                </div>
-              </div>
+              )}
             </div>
 
             <button 

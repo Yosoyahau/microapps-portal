@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { Check, LayoutGrid } from "lucide-react";
+import { Check, LayoutGrid, Loader2 } from "lucide-react";
 import { GlowButton } from "@/components/ui/GlowButton";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cn } from "@/lib/utils";
@@ -34,12 +35,49 @@ interface PlansGridProps {
 export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
   const { language } = useTranslation();
   const { toast } = useToast();
+  const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
 
-  const handlePurchase = (planName: string) => {
-    toast({
-      title: language === 'en' ? `Contact us to upgrade to ${planName}` : `Contáctanos para actualizar a ${planName}`,
-      type: 'success'
-    });
+  const handlePurchase = async (planId: string, planName: string, isFree: boolean) => {
+    setLoadingPlanId(planId);
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId })
+      });
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to initiate checkout");
+      }
+      
+      const data = await res.json();
+      
+      if (data.isFree && data.redirectUrl) {
+        toast({
+          title: language === 'en' 
+            ? 'Redirecting to choose your trial application...' 
+            : 'Redirigiendo para elegir tu aplicación de prueba...',
+          type: 'success'
+        });
+        setTimeout(() => {
+          window.location.href = data.redirectUrl;
+        }, 100);
+        return;
+      }
+      
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      // Ensure required Stripe keys are present
+      if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
+        console.warn('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set. Stripe checkout may not work in production.');
+      }
+
+    } finally {
+      setLoadingPlanId(null);
+    }
   };
 
   return (
@@ -55,7 +93,7 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {plans.map((plan) => {
           const isCurrentPlan = plan.id === userPlanId;
           const isPro = plan.price_monthly > 50;
@@ -106,7 +144,7 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
                   {language === 'en' ? 'Included Apps' : 'Apps Incluidas'}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {plan.plan_apps.map((pa, idx) => {
+                  {plan.plan_apps.slice(0, plan.price_monthly === 29 ? 3 : plan.plan_apps.length).map((pa, idx) => {
                     const appName = language === 'en' ? pa.micro_apps.name_en : pa.micro_apps.name_es;
                     return (
                       <div key={idx} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-white/70">
@@ -114,15 +152,22 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
                         <span className="truncate max-w-[120px]">{appName}</span>
                       </div>
                     );
-                  })}
+                  })
                 </div>
               </div>
 
               <GlowButton 
-                onClick={() => handlePurchase(name)}
-                className="w-full py-4 text-lg font-bold"
+                onClick={() => handlePurchase(plan.id, name, plan.price_monthly === 0)}
+                disabled={isCurrentPlan || loadingPlanId !== null}
+                className="w-full py-4 text-lg font-bold flex items-center justify-center gap-2"
               >
-                {language === 'en' ? 'Instant Access' : 'Acceso Instantáneo'}
+                {loadingPlanId === plan.id ? (
+                  <Loader2 className="w-5.5 h-5.5 animate-spin text-white" />
+                ) : isCurrentPlan ? (
+                  (language === 'en' ? 'Current Plan' : 'Plan Actual')
+                ) : (
+                  (language === 'en' ? 'Instant Access' : 'Acceso Instantáneo')
+                )}
               </GlowButton>
             </div>
           );
@@ -131,3 +176,4 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
     </div>
   );
 }
+

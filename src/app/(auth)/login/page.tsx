@@ -40,9 +40,11 @@ function LoginForm() {
       router.replace("/login");
     }
 
+    const redirectUrl = searchParams.get("redirect") || "/dashboard";
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
-        router.push("/dashboard");
+        router.push(redirectUrl);
       }
     });
 
@@ -67,7 +69,8 @@ function LoginForm() {
       });
       setLoading(false);
     } else {
-      router.push("/dashboard");
+      const redirectUrl = searchParams.get("redirect") || "/dashboard";
+      router.push(redirectUrl);
     }
   };
 

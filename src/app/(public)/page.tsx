@@ -27,16 +27,60 @@ export default function LandingPage() {
     ctaMain: language === 'en' ? 'Start 7-Day Free Trial' : 'Empieza tu Prueba de 7 Días Gratis',
     ctaDashboard: language === 'en' ? 'Go to Dashboard' : 'Ir al Panel de Control',
     pricingTitle: language === 'en' ? 'Simple, Transparent Pricing' : 'Precios Simples y Transparentes',
-    trialPlan: language === 'en' ? 'Trial' : 'Prueba',
-    monthlyPlan: language === 'en' ? 'Monthly' : 'Mensual',
-    annualPlan: language === 'en' ? 'Annual' : 'Anual',
-    trialDesc: language === 'en' ? 'Perfect to test the waters.' : 'Perfecto para probar las herramientas.',
-    monthlyDesc: language === 'en' ? 'Full access to all AI tools.' : 'Acceso total a todas las herramientas de IA.',
-    annualDesc: language === 'en' ? 'Save big with an annual commitment.' : 'Ahorra en grande con el pago anual.',
-    features: language === 'en' ? 'Unlimited Generations, Realtime History, All 6 Micro-Apps, Priority Support' : 'Generaciones Ilimitadas, Historial en Tiempo Real, Las 6 Micro-Apps, Soporte Prioritario',
   };
 
-  const featureList = t.features.split(', ');
+  const plans = [
+    {
+      name: language === 'en' ? '7-Day Trial' : 'Prueba 7 días',
+      price: 0,
+      period: language === 'en' ? '/ 7 days' : '/ 7 días',
+      desc: language === 'en' ? 'Perfect to test the tools.' : 'Perfecto para probar las herramientas.',
+      features: language === 'en'
+        ? ['Access to 1 AI app (to choose between:)', '- Article Generator', '- Email Sequence', '- Marketing Ideas', 'Up to 50 generations/month', 'Email support']
+        : ['Acceso a 1 app de IA a elegir entre:', '- Generador de Artículos', '- Secuencias de Email', '- Ideas de Marketing', 'Hasta 50 generaciones/mes', 'Soporte por email'],
+      highlight: false,
+      badge: null,
+      accentColor: 'primary',
+    },
+    {
+      name: language === 'en' ? 'Basic' : 'Básico',
+      price: 29,
+      period: '/mo',
+      desc: language === 'en' ? 'Access to 1 AI app of your choice.' : 'Acceso a 1 app de IA a elegir.',
+      features: language === 'en'
+        ? ['Access to 1 AI app (to choose between:)', '- Article Generator', '- Email Sequence', '- Marketing Ideas', 'Up to 50 generations/month', 'Email support']
+        : ['Acceso a 1 app de IA a elegir entre:', '- Generador de Artículos', '- Secuencias de Email', '- Ideas de Marketing', 'Hasta 50 generaciones/mes', 'Soporte por email'],
+      highlight: false,
+      badge: null,
+      accentColor: 'primary',
+    },
+    {
+      name: language === 'en' ? 'Intermediate' : 'Intermedio',
+      price: 49,
+      period: '/mo',
+      desc: language === 'en' ? 'Access to 3 AI apps.' : 'Acceso a 3 apps de IA.',
+      features: language === 'en'
+        ? ['Access to 3 AI apps', 'Up to 300 generations/month', 'Priority email support']
+        : ['Acceso a 3 apps de IA', 'Hasta 300 generaciones/mes', 'Soporte prioritario por email'],
+      highlight: false,
+      badge: null,
+      accentColor: 'primary',
+    },
+    {
+      name: language === 'en' ? 'Professional' : 'Profesional',
+      price: 97,
+      period: '/mo',
+      desc: language === 'en' ? 'Full access to all AI tools.' : 'Acceso total a todas las herramientas de IA.',
+      features: language === 'en'
+        ? ['Access to ALL AI apps', 'Unlimited generations', 'Priority support + onboarding call']
+        : ['Acceso a TODAS las apps de IA', 'Generaciones ilimitadas', 'Soporte prioritario + llamada de onboarding'],
+      highlight: true,
+      badge: language === 'en' ? 'Most Popular' : 'Más Popular',
+      accentColor: 'primary',
+    },
+  ];
+
+
 
   return (
     <div className="min-h-screen bg-base-100 flex flex-col items-center justify-center relative overflow-hidden text-base-content selection:bg-primary/30">
@@ -59,19 +103,16 @@ export default function LandingPage() {
           >
             {language === 'en' ? '🇪🇸 ES' : '🇺🇸 EN'}
           </button>
-          {isAuthenticated ? (
-            <Link href="/dashboard">
-              <button className="text-sm font-medium hover:text-primary transition-colors">
-                {t.ctaDashboard}
-              </button>
-            </Link>
-          ) : (
-            <Link href="/login">
-              <button className="text-sm font-medium hover:text-primary transition-colors">
-                Login
-              </button>
-            </Link>
-          )}
+          <Link href="/login">
+            <button className="text-sm font-medium hover:text-primary transition-colors">
+              Login
+            </button>
+          </Link>
+          <Link href="/dashboard">
+            <button className="text-sm font-medium hover:text-primary transition-colors">
+              {t.ctaDashboard}
+            </button>
+          </Link>
         </div>
       </header>
 
@@ -85,112 +126,73 @@ export default function LandingPage() {
           {t.heroSubtitle}
         </p>
 
-        {isAuthenticated ? (
+        <div className="flex flex-col sm:flex-row items-center gap-4">
           <Link href="/dashboard">
-            <GlowButton variant="primary" className="px-8 py-4 text-lg">
-              <span className="flex items-center gap-2">
-                {t.ctaDashboard} <ArrowRight className="w-5 h-5" />
-              </span>
-            </GlowButton>
+            <button className="px-8 py-4 text-lg rounded-xl bg-primary text-white hover:bg-primary/80 transition-colors font-medium flex items-center gap-2">
+              {t.ctaMain} <ArrowRight className="w-5 h-5" />
+            </button>
           </Link>
-        ) : (
-          <Link href="/login">
-            <GlowButton variant="primary" className="px-8 py-4 text-lg">
-              <span className="flex items-center gap-2">
-                {t.ctaMain} <ArrowRight className="w-5 h-5" />
-              </span>
-            </GlowButton>
+          <Link href="#pricing">
+            <button className="px-8 py-4 text-lg rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium flex items-center gap-2">
+              {t.ctaDashboard} <ArrowRight className="w-5 h-5" />
+            </button>
           </Link>
-        )}
+        </div>
 
         {/* Pricing Section */}
         <div className="w-full mt-32 mb-20" id="pricing">
           <h2 className="text-3xl font-bold mb-12 text-center">{t.pricingTitle}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-            {/* Free Trial */}
-            <GlassCard className="p-8 flex flex-col relative overflow-hidden group hover:border-primary/50 transition-all">
-              <div className="mb-8">
-                <h3 className="text-xl font-bold text-white/80 mb-2">{t.trialPlan}</h3>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold">$0</span>
-                  <span className="text-white/40 text-sm">/ 7 days</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {plans.map((plan, idx) => (
+              <GlassCard
+                key={idx}
+                className={`p-6 flex flex-col relative overflow-hidden group transition-all ${
+                  plan.highlight ? 'border-primary/50 hover:border-primary shadow-[0_0_30px_rgba(124,58,237,0.15)]' : 'hover:border-white/30'
+                }`}
+              >
+                {plan.badge && (
+                  <div className="absolute -top-3 left-0 right-0 flex justify-center z-10">
+                    <span className="bg-primary text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-[0_0_10px_rgba(124,58,237,0.5)]">
+                      {plan.badge}
+                    </span>
+                  </div>
+                )}
+                {plan.highlight && (
+                  <div className="absolute -inset-24 bg-primary/10 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+                )}
+                <div className="mb-6 relative">
+                  <h3 className="text-lg font-bold text-white/80 mb-2">{plan.name}</h3>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-extrabold">${plan.price}</span>
+                    <span className="text-white/40 text-sm">{plan.period}</span>
+                  </div>
+                  <p className="text-white/50 text-sm mt-3">{plan.desc}</p>
                 </div>
-                <p className="text-white/50 text-sm mt-4">{t.trialDesc}</p>
-              </div>
-              <ul className="space-y-4 mb-8 flex-1">
-                {featureList.map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 text-sm text-white/70">
-                    <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/login" className="mt-auto">
-                <button className="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium">
-                  {language === 'en' ? 'Start Free' : 'Empezar Gratis'}
-                </button>
-              </Link>
-            </GlassCard>
-
-            {/* Monthly */}
-            <GlassCard className="p-8 flex flex-col relative overflow-hidden group border-primary/30 hover:border-primary transition-all">
-              <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-bold px-3 py-1 uppercase rounded-bl-lg">
-                Popular
-              </div>
-              <div className="absolute -inset-24 bg-primary/10 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-
-              <div className="mb-8 relative">
-                <h3 className="text-xl font-bold text-white/80 mb-2">{t.monthlyPlan}</h3>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold">$19</span>
-                  <span className="text-white/40 text-sm">/ mo</span>
-                </div>
-                <p className="text-white/50 text-sm mt-4">{t.monthlyDesc}</p>
-              </div>
-              <ul className="space-y-4 mb-8 flex-1 relative">
-                {featureList.map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 text-sm text-white/70">
-                    <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/login" className="mt-auto relative">
-                <GlowButton variant="primary" className="w-full py-3">
-                  {language === 'en' ? 'Subscribe' : 'Suscribirse'}
-                </GlowButton>
-              </Link>
-            </GlassCard>
-
-            {/* Annual */}
-            <GlassCard className="p-8 flex flex-col relative overflow-hidden group hover:border-accent-pink/50 transition-all">
-              <div className="absolute top-0 right-0 bg-accent-pink/20 text-accent-pink text-[10px] font-bold px-3 py-1 uppercase rounded-bl-lg">
-                Save 15%
-              </div>
-              <div className="mb-8">
-                <h3 className="text-xl font-bold text-white/80 mb-2">{t.annualPlan}</h3>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold">$190</span>
-                  <span className="text-white/40 text-sm">/ yr</span>
-                </div>
-                <p className="text-white/50 text-sm mt-4">{t.annualDesc}</p>
-              </div>
-              <ul className="space-y-4 mb-8 flex-1">
-                {featureList.map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 text-sm text-white/70">
-                    <CheckCircle2 className="w-5 h-5 text-accent-pink shrink-0" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/login" className="mt-auto">
-                <button className="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium">
-                  {language === 'en' ? 'Subscribe' : 'Suscribirse'}
-                </button>
-              </Link>
-            </GlassCard>
-
+                <ul className="space-y-3 mb-6 flex-1 relative">
+                  {plan.features.map((f, i) => (
+                    <li key={i} className="flex items-center gap-2 text-sm text-white/70">
+                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link href={plan.price === 0 ? "/dashboard" : "/plans"} className="mt-auto relative">
+                  {plan.highlight ? (
+                    <GlowButton variant="primary" className="w-full py-3">
+                      {language === 'en' ? 'Subscribe' : 'Suscribirse'}
+                    </GlowButton>
+                  ) : plan.price === 0 ? (
+                    <button className="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium">
+                      {language === 'en' ? 'Start Free' : 'Empezar Gratis'}
+                    </button>
+                  ) : (
+                    <button className="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors font-medium">
+                      {language === 'en' ? 'Subscribe' : 'Suscribirse'}
+                    </button>
+                  )}
+                </Link>
+              </GlassCard>
+            ))}
           </div>
         </div>
       </main>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { WelcomeConfetti } from "@/components/ui/WelcomeConfetti";
+import { useToast } from "@/components/ui/ToastProvider";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export function ClientDashboardLayout({
   children,
@@ -14,6 +16,26 @@ export function ClientDashboardLayout({
 }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  
+  const { toast } = useToast();
+  const { language } = useTranslation();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("payment") === "success") {
+      toast({
+        title: language === "en" 
+          ? "Payment processed successfully! Your plan has been upgraded." 
+          : "¡Pago procesado con éxito! Tu plan ha sido actualizado.",
+        type: "success"
+      });
+      
+      // Clean up search parameters from browser history
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, "", newUrl);
+    }
+  }, [toast, language]);
 
   return (
     <div className="fixed inset-0 w-full h-dvh flex overflow-hidden z-0 bg-base-100 text-base-content">

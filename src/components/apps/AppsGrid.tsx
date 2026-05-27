@@ -60,7 +60,7 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
       
       const trialApp = apps.find(a => a.id === appId);
       if (trialApp) {
-        router.push(`/apps/${trialApp.slug}`);
+        window.location.href = `/apps/${trialApp.slug}`;
       }
     } catch (err) {
       const error = err as Error;
@@ -73,20 +73,57 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
     }
   };
 
+  const accessibleApps = apps.filter(app => accessibleSlugs.includes(app.slug));
+  const trialEligibleApps = apps.filter(app => !accessibleSlugs.includes(app.slug) && app.access_tier === 'trial_eligible');
+  const otherLockedApps = apps.filter(app => !accessibleSlugs.includes(app.slug) && app.access_tier !== 'trial_eligible');
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold bg-linear-to-r from-white to-white/60 bg-clip-text text-transparent">
-          {language === 'en' ? 'My Applications' : 'Mis Aplicaciones'}
-        </h1>
-        <p className="text-white/60 mt-2">
-          {language === 'en' ? 'Explore the AI tools available in your plan' : 'Explora las herramientas de IA disponibles en tu plan'}
-        </p>
+    <div className="space-y-12">
+      {/* SECTION 1: Active / Accessible Apps */}
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold bg-linear-to-r from-white to-white/60 bg-clip-text text-transparent">
+            {language === 'en' ? 'My Applications' : 'Mis Aplicaciones'}
+          </h1>
+          <p className="text-white/60 mt-2">
+            {language === 'en' ? 'Explore the AI tools available in your plan' : 'Explora las herramientas de IA disponibles en tu plan'}
+          </p>
+        </div>
+
+        {accessibleApps.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {accessibleApps.map((app) => {
+              const name = language === 'en' ? app.name_en : app.name_es;
+              const description = language === 'en' ? app.description_en : app.description_es;
+              const AppIcon = ICON_MAP[app.icon] ?? Sparkles;
+              return (
+                <Link 
+                  key={app.id} 
+                  href={`/apps/${app.slug}`}
+                  className="group flex flex-col bg-white/5 border border-white/10 rounded-2xl p-6 transition-all duration-300 hover:border-primary/50 hover:scale-[1.02]"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mb-4 group-hover:bg-primary/30 transition-colors">
+                    <AppIcon className="w-6 h-6 text-primary" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">{name}</h3>
+                  <p className="text-white/60 text-sm line-clamp-2 leading-relaxed">{description}</p>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="bg-white/2 border border-white/5 rounded-2xl p-8 text-center text-white/50">
+            {language === 'en' 
+              ? 'You do not have any active applications. Start your free trial or subscribe to a plan below.'
+              : 'Aún no tienes aplicaciones activas. Inicia tu prueba gratuita o adquiere un plan abajo para empezar.'}
+          </div>
+        )}
       </div>
 
-      {!hasAccessToAny && (
-        <div className="bg-primary/10 border border-primary/20 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div>
+      {/* SECTION 2: Trial Selection Section (Only if no apps accessible yet) */}
+      {!hasAccessToAny && trialEligibleApps.length > 0 && (
+        <div className="space-y-6 pt-6 border-t border-white/5">
+          <div className="bg-primary/10 border border-primary/20 rounded-2xl p-6">
             <h2 className="text-xl font-bold text-white mb-1">
               {language === 'en' ? 'Start a 7-Day Free Trial' : 'Disfruta de 7 días de acceso gratuito'}
             </h2>
@@ -96,70 +133,27 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
                 : 'Elige una de las aplicaciones de prueba abajo para acceder gratis por 7 días. ¡Añadimos nuevas apps periódicamente!'}
             </p>
           </div>
-        </div>
-      )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {apps.map((app) => {
-          const isAccessible = accessibleSlugs.includes(app.slug);
-          const name = language === 'en' ? app.name_en : app.name_es;
-          const description = language === 'en' ? app.description_en : app.description_es;
-          const AppIcon = ICON_MAP[app.icon] ?? Sparkles;
-          
-          if (isAccessible) {
-            return (
-              <Link 
-                key={app.id} 
-                href={`/apps/${app.slug}`}
-                className="group flex flex-col bg-white/5 border border-white/10 rounded-2xl p-6 transition-all duration-300 hover:border-primary/50 hover:scale-[1.02]"
-              >
-                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mb-4 group-hover:bg-primary/30 transition-colors">
-                  <AppIcon className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-bold text-white mb-2">{name}</h3>
-                <p className="text-white/60 text-sm line-clamp-2">{description}</p>
-              </Link>
-            );
-          } else {
-            const isTrialEligible = app.access_tier === 'trial_eligible';
-            const isVip = app.access_tier === 'vip';
-
-            return (
-              <div 
-                key={app.id}
-                className={cn(
-                  "relative flex flex-col bg-white/2 border border-white/5 rounded-2xl p-6 transition-colors",
-                  isVip ? "border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10" : "hover:bg-white/5",
-                  isTrialEligible && !hasAccessToAny ? "border-primary/20 bg-primary/5" : "opacity-50"
-                )}
-              >
-                {!isTrialEligible && !isVip && (
-                  <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/40 flex items-center justify-center">
-                    <Lock className="w-4 h-4 text-white/50" />
-                  </div>
-                )}
-                {isVip && (
-                  <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-500/30">
-                    <Star className="w-4 h-4 text-amber-400" />
-                  </div>
-                )}
-                {isTrialEligible && !hasAccessToAny && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {trialEligibleApps.map((app) => {
+              const name = language === 'en' ? app.name_en : app.name_es;
+              const description = language === 'en' ? app.description_en : app.description_es;
+              const AppIcon = ICON_MAP[app.icon] ?? Sparkles;
+              return (
+                <div 
+                  key={app.id}
+                  className="relative flex flex-col bg-primary/5 border border-primary/20 rounded-2xl p-6 transition-colors hover:bg-primary/10"
+                >
                   <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30">
                     <Clock className="w-4 h-4 text-emerald-400" />
                   </div>
-                )}
-                
-                <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-4">
-                  <AppIcon className={cn("w-6 h-6", isVip ? "text-amber-400/50" : "text-white/30")} />
-                </div>
-                
-                <h3 className={cn("text-lg font-bold mb-2", isVip ? "text-amber-400/70" : "text-white/50")}>
-                  {name}
-                </h3>
-                <p className="text-white/40 text-sm line-clamp-2 mb-4">{description}</p>
-                
-                <div className="mt-auto pt-2">
-                  {isTrialEligible && !hasAccessToAny ? (
+                  <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-4">
+                    <AppIcon className="w-6 h-6 text-primary" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">{name}</h3>
+                  <p className="text-white/60 text-sm line-clamp-2 mb-6 leading-relaxed">{description}</p>
+                  
+                  <div className="mt-auto">
                     <button 
                       onClick={() => handleStartTrial(app.id)}
                       disabled={startingTrialId === app.id}
@@ -173,20 +167,73 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
                         </span>
                       </div>
                     </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 3: Locked Apps (Only show standard locked apps to upgrade) */}
+      {otherLockedApps.length > 0 && (
+        <div className="space-y-6 pt-6 border-t border-white/5">
+          <div>
+            <h2 className="text-2xl font-bold text-white/80">
+              {language === 'en' ? 'Locked Applications' : 'Desbloquear más Aplicaciones'}
+            </h2>
+            <p className="text-white/50 text-sm mt-1">
+              {language === 'en' 
+                ? 'Upgrade your plan to get access to these advanced AI micro-apps' 
+                : 'Mejora tu plan para obtener acceso a estas micro-apps avanzadas de IA'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {otherLockedApps.map((app) => {
+              const name = language === 'en' ? app.name_en : app.name_es;
+              const description = language === 'en' ? app.description_en : app.description_es;
+              const AppIcon = ICON_MAP[app.icon] ?? Sparkles;
+              const isVip = app.access_tier === 'vip';
+              return (
+                <div 
+                  key={app.id}
+                  className={cn(
+                    "relative flex flex-col bg-white/2 border border-white/5 rounded-2xl p-6 transition-colors opacity-60 hover:opacity-80",
+                    isVip ? "border-amber-500/20 bg-amber-500/5" : ""
+                  )}
+                >
+                  {isVip ? (
+                    <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-500/30">
+                      <Star className="w-4 h-4 text-amber-400" />
+                    </div>
                   ) : (
+                    <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/40 flex items-center justify-center">
+                      <Lock className="w-4 h-4 text-white/50" />
+                    </div>
+                  )}
+                  <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-4">
+                    <AppIcon className={cn("w-6 h-6", isVip ? "text-amber-400/50" : "text-white/30")} />
+                  </div>
+                  <h3 className={cn("text-lg font-bold mb-2", isVip ? "text-amber-400/70" : "text-white/50")}>
+                    {name}
+                  </h3>
+                  <p className="text-white/40 text-sm line-clamp-2 mb-6 leading-relaxed">{description}</p>
+                  
+                  <div className="mt-auto">
                     <Link href="/plans" className="w-full flex items-center justify-center py-2 bg-white/5 hover:bg-white/10 text-white/50 hover:text-white rounded-lg transition-colors text-sm font-medium">
                       {isVip 
                         ? (language === 'en' ? 'Requires VIP Plan' : 'Requiere Plan VIP') 
                         : (language === 'en' ? 'Unlock App' : 'Desbloquear App')
                       }
                     </Link>
-                  )}
+                  </div>
                 </div>
-              </div>
-            );
-          }
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
