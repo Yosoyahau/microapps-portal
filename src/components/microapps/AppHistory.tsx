@@ -108,6 +108,23 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
     return longest || (language === 'en' ? 'No details provided' : 'Sin detalles proporcionados');
   };
 
+  const extractTitleFromMarkdown = (markdown?: string) => {
+    if (!markdown) return null;
+    const lines = markdown.split('\n');
+    for (let line of lines) {
+      line = line.trim();
+      if (line) {
+        if (line.startsWith('#')) {
+          return line.replace(/^#+\s*/, '');
+        }
+        if (line.startsWith('|') || line.startsWith('-')) continue;
+        return line;
+      }
+    }
+    return null;
+  };
+
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-white/50">
@@ -138,7 +155,8 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
   return (
     <div className="flex flex-col gap-3">
       {history.map((exec) => {
-        const mainQuery = extractMainQuery(exec.inputs);
+        const generatedTitle = exec.status === 'completed' ? extractTitleFromMarkdown(exec.result?.markdown) : null;
+        const mainQuery = generatedTitle || extractMainQuery(exec.inputs);
         const dateObj = new Date(exec.created_at);
         const rtf = new Intl.RelativeTimeFormat(language === 'en' ? 'en' : 'es', { numeric: 'auto' });
         const daysDifference = Math.round((dateObj.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
@@ -156,6 +174,8 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
           dateStr = rtf.format(daysDifference, 'day');
         }
 
+        const responseLanguage = exec.inputs.responseLanguage || exec.inputs.target_language || exec.inputs.language || exec.inputs.idioma;
+
         return (
           <button
             key={exec.id}
@@ -164,13 +184,20 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
           >
             <div className="flex items-center justify-between w-full pr-8">
               <span className="text-xs text-white/40">{dateStr}</span>
-              <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                exec.status === 'completed' ? 'bg-green-500/20 text-green-400' :
-                exec.status === 'error' ? 'bg-red-500/20 text-red-400' :
-                'bg-primary/20 text-primary-300'
-              }`}>
-                {exec.status}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {responseLanguage && (
+                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white/10 text-white/70 uppercase">
+                    {responseLanguage}
+                  </span>
+                )}
+                <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
+                  exec.status === 'completed' ? 'bg-green-500/20 text-green-400' :
+                  exec.status === 'error' ? 'bg-red-500/20 text-red-400' :
+                  'bg-primary/20 text-primary-300'
+                }`}>
+                  {exec.status}
+                </span>
+              </div>
             </div>
             
             <button
