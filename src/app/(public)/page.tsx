@@ -14,12 +14,20 @@ export default function LandingPage() {
   const supabase = createClient();
 
   useEffect(() => {
+    // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setIsAuthenticated(true);
-      }
+      setIsAuthenticated(!!session);
     });
-  }, [supabase.auth]);
+
+    // Listen to changes (e.g. login, logout)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsAuthenticated(!!session);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   const t = {
     heroTitle: language === 'en' ? 'The Ultimate AI Micro-Apps Portal' : 'El Portal Definitivo de Micro-Apps con IA',
