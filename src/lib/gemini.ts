@@ -4,76 +4,87 @@ export async function callGemini(prompt: string): Promise<string> {
     throw new Error("GEMINI_KEY is not defined");
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
-
+  // We will try these models in order if we encounter 503 or 429 errors.
+  const models = ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-flash-latest"];
   const maxRetries = 3;
-  let delay = 1000; // start with 1 second delay
+  let lastError: Error | null = null;
 
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000);
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    let delay = 1000; // start with 1 second delay
 
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-        signal: controller.signal,
-      });
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-      if (!response.ok) {
-        const errorText = await response.text();
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          
+          // If it's a 503 (service unavailable) or 429 (rate limit), retry with backoff
+          if ((response.status === 503 || response.status === 429) && attempt < maxRetries) {
+            console.warn(`[Gemini API] Model ${model} received ${response.status}. Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
+            clearTimeout(timeoutId);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            delay *= 2; // exponential backoff
+            continue;
+          }
+          
+          throw new Error(`Gemini API error: ${response.status} ${response.statusText} - ${errorText}`);
+        }
+
+        const data = await response.json();
+        const resultText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         
-        // If it's a 503 (service unavailable) or 429 (rate limit), retry with backoff
-        if ((response.status === 503 || response.status === 429) && attempt < maxRetries) {
-          console.warn(`[Gemini API] Received ${response.status}. Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
-          clearTimeout(timeoutId);
+        if (!resultText) {
+          throw new Error("Invalid response from Gemini API");
+        }
+
+        clearTimeout(timeoutId);
+
+        // Clean up markdown block wrapping if present
+        const cleanText = resultText
+          .replace(/^```markdown\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+
+        return cleanText;
+
+      } catch (err: unknown) {
+        clearTimeout(timeoutId);
+        
+        if (err instanceof Error && err.name === 'AbortError') {
+          lastError = new Error(`Gemini API timeout - No response from ${model} after 60 seconds.`);
+        } else {
+          lastError = err instanceof Error ? err : new Error(String(err));
+        }
+
+        // Retry on network/503/429 errors for the current model if under maxRetries
+        if (attempt < maxRetries && !(err instanceof Error && err.name === 'AbortError')) {
+          console.warn(`[Gemini API] Fetch error with ${model}: ${lastError.message}. Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
           await new Promise(resolve => setTimeout(resolve, delay));
-          delay *= 2; // exponential backoff
+          delay *= 2;
           continue;
         }
-        
-        throw new Error(`Gemini API error: ${response.status} ${response.statusText} - ${errorText}`);
+
+        // If we exceeded maxRetries for this model, break the inner loop to try the next model
+        console.warn(`[Gemini API] Model ${model} failed after ${maxRetries} attempts: ${lastError.message}. Trying next model...`);
+        break;
       }
-
-      const data = await response.json();
-      const resultText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      
-      if (!resultText) {
-        throw new Error("Invalid response from Gemini API");
-      }
-
-      clearTimeout(timeoutId);
-
-      // Clean up markdown block wrapping if present
-      const cleanText = resultText
-        .replace(/^```markdown\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-
-      return cleanText;
-
-    } catch (err: unknown) {
-      clearTimeout(timeoutId);
-      
-      // Retry on network errors
-      if (attempt < maxRetries && !(err instanceof Error && err.name === 'AbortError')) {
-        console.warn(`[Gemini API] Fetch error: ${err instanceof Error ? err.message : err}. Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-        delay *= 2;
-        continue;
-      }
-      
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error('Gemini API timeout - No response after 60 seconds.');
-      }
-      throw err;
     }
   }
   
-  throw new Error("Failed to call Gemini API after maximum retries.");
+  throw lastError || new Error("Failed to call Gemini API after trying all candidate models.");
 }
+
