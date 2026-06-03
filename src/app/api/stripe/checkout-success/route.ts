@@ -52,12 +52,6 @@ export async function GET(request: Request) {
       throw new Error(`Failed to update user plan: ${userError.message}`);
     }
 
-    // Clean up past trial overrides to prevent override collisions
-    await supabaseAdmin
-      .from('user_app_overrides')
-      .delete()
-      .eq('user_id', userId);
-
     // Fetch the plan slug to pass to the client for immediate celebration
     const { data: planData } = await supabaseAdmin
       .from('plans')
@@ -66,6 +60,15 @@ export async function GET(request: Request) {
       .single();
     
     const planSlug = session.metadata?.planSlug || planData?.slug || '';
+
+    // Clean up past trial overrides to prevent override collisions,
+    // BUT keep them if the user upgraded to basic since basic relies on overrides for their chosen app.
+    if (planSlug !== 'basic') {
+      await supabaseAdmin
+        .from('user_app_overrides')
+        .delete()
+        .eq('user_id', userId);
+    }
 
     const origin = new URL(request.url).origin;
     

@@ -27,9 +27,10 @@ interface App {
 interface AppsGridProps {
   apps: App[];
   accessibleSlugs: string[];
+  userPlanSlug?: string;
 }
 
-export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
+export function AppsGrid({ apps, accessibleSlugs, userPlanSlug }: AppsGridProps) {
   const { language } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
@@ -37,6 +38,7 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
   const [startingTrialId, setStartingTrialId] = useState<string | null>(null);
   
   const hasAccessToAny = accessibleSlugs.length > 0;
+  const isBasicPlan = userPlanSlug === 'basic';
 
   const handleStartTrial = async (appId: string) => {
     setStartingTrialId(appId);
@@ -53,7 +55,9 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
       }
       
       toast({
-        title: language === 'en' ? 'Trial started successfully! Enjoy your 7 days.' : '¡Prueba iniciada! Disfruta tus 7 días gratuitos.',
+        title: isBasicPlan
+          ? (language === 'en' ? 'Application activated successfully!' : '¡Aplicación activada con éxito!')
+          : (language === 'en' ? 'Trial started successfully! Enjoy your 7 days.' : '¡Prueba iniciada! Disfruta tus 7 días gratuitos.'),
         type: 'success'
       });
       router.refresh();
@@ -120,17 +124,25 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
         )}
       </div>
 
-      {/* SECTION 2: Trial Selection Section (Only if no apps accessible yet) */}
+      {/* SECTION 2: Trial Selection Section / App Choice for Basic (Only if no apps accessible yet) */}
       {!hasAccessToAny && trialEligibleApps.length > 0 && (
         <div className="space-y-6 pt-6 border-t border-white/5">
           <div className="bg-primary/10 border border-primary/20 rounded-2xl p-6">
             <h2 className="text-xl font-bold text-white mb-1">
-              {language === 'en' ? 'Start a 7-Day Free Trial' : 'Disfruta de 7 días de acceso gratuito'}
+              {isBasicPlan 
+                ? (language === 'en' ? 'Choose Your Included Application' : 'Elige tu Aplicación Incluida')
+                : (language === 'en' ? 'Start a 7-Day Free Trial' : 'Disfruta de 7 días de acceso gratuito')
+              }
             </h2>
             <p className="text-white/70 text-sm">
-              {language === 'en' 
-                ? 'Choose one of our trial apps below to get started for free. New apps added periodically!' 
-                : 'Elige una de las aplicaciones de prueba abajo para acceder gratis por 7 días. ¡Añadimos nuevas apps periódicamente!'}
+              {isBasicPlan
+                ? (language === 'en' 
+                    ? 'Your Basic plan includes access to one AI application of your choice. Select one below to activate it.' 
+                    : 'Tu plan Básico incluye el acceso a una aplicación de IA a elegir. Selecciona una a continuación para activarla.')
+                : (language === 'en' 
+                    ? 'Choose one of our trial apps below to get started for free. New apps added periodically!' 
+                    : 'Elige una de las aplicaciones de prueba abajo para acceder gratis por 7 días. ¡Añadimos nuevas apps periódicamente!')
+              }
             </p>
           </div>
 
@@ -144,8 +156,8 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
                   key={app.id}
                   className="relative flex flex-col bg-primary/5 border border-primary/20 rounded-2xl p-6 transition-colors hover:bg-primary/10"
                 >
-                  <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30">
-                    <Clock className="w-4 h-4 text-emerald-400" />
+                  <div className="absolute top-4 right-4 px-2 py-0.5 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30 text-[10px] font-bold text-emerald-400">
+                    {isBasicPlan ? (language === 'en' ? 'INCLUDED' : 'INCLUIDO') : (language === 'en' ? '7 DAYS' : '7 DÍAS')}
                   </div>
                   <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-4">
                     <AppIcon className="w-6 h-6 text-primary" />
@@ -162,8 +174,14 @@ export function AppsGrid({ apps, accessibleSlugs }: AppsGridProps) {
                       <span className="absolute inset-0 bg-linear-to-r from-primary via-accent-pink to-primary rounded-xl opacity-70 group-hover/btn:opacity-100 animate-gradient-xy transition-opacity" />
                       <div className="relative flex items-center justify-center gap-2 px-4 py-2 bg-black/80 rounded-xl transition-all group-hover/btn:bg-black/60">
                         <span className="text-sm font-bold bg-linear-to-r from-white to-white/90 bg-clip-text text-transparent flex items-center gap-2">
-                          {startingTrialId === app.id ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Clock className="w-4 h-4 text-primary" />}
-                          {language === 'en' ? 'Start 7-Day Trial' : 'Elegir para Prueba'}
+                          {startingTrialId === app.id 
+                            ? <Loader2 className="w-4 h-4 animate-spin text-white" /> 
+                            : (isBasicPlan ? <Sparkles className="w-4 h-4 text-primary" /> : <Clock className="w-4 h-4 text-primary" />)
+                          }
+                          {isBasicPlan
+                            ? (language === 'en' ? 'Select App' : 'Elegir Aplicación')
+                            : (language === 'en' ? 'Start 7-Day Trial' : 'Elegir para Prueba')
+                          }
                         </span>
                       </div>
                     </button>

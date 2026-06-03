@@ -13,10 +13,20 @@ export default async function AppsPage() {
 
   const accessibleSlugs = await getUserAccessibleApps(user.id);
   
+  // Fetch user's current plan slug
+  const { data: userData } = await supabase
+    .from('users')
+    .select('plan_id, plans(slug)')
+    .eq('id', user.id)
+    .single();
+
+  const planObj = userData?.plans as unknown as { slug: string } | { slug: string }[] | null;
+  const userPlanSlug = Array.isArray(planObj) ? planObj[0]?.slug : planObj?.slug || '';
+
   const { data: apps } = await supabase
     .from('micro_apps')
     .select('id, slug, name_en, name_es, description_en, description_es, icon, access_tier')
     .order('created_at', { ascending: true });
 
-  return <AppsGrid apps={apps || []} accessibleSlugs={accessibleSlugs} />;
+  return <AppsGrid apps={apps || []} accessibleSlugs={accessibleSlugs} userPlanSlug={userPlanSlug} />;
 }

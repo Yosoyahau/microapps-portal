@@ -13,6 +13,16 @@ export async function POST(request: Request) {
       process.env.SUPABASE_SECRET_KEY!
     );
 
+    let planSlug = '';
+    if (planId) {
+      const { data: planData } = await supabaseAdmin
+        .from('plans')
+        .select('slug')
+        .eq('id', planId)
+        .single();
+      planSlug = planData?.slug || '';
+    }
+
     const updateData = planId 
       ? { plan_id: planId, plan_assigned_at: new Date().toISOString(), plan_source: 'manual' }
       : { plan_id: null, plan_assigned_at: null, plan_source: null };
@@ -26,8 +36,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: updateError.message }, { status: 400 });
     }
 
-    if (!planId) {
-      // Clear overrides on plan reset so they can test trials fresh
+    if (!planId || planSlug !== 'basic') {
+      // Clear overrides on plan reset or if updating to a non-basic plan
       const { error: overrideError } = await supabaseAdmin
         .from('user_app_overrides')
         .delete()

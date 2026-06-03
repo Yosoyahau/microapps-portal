@@ -10,7 +10,20 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     
     // Validate auth
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    let { data: { user }, error: authError } = await supabase.auth.getUser();
+    
+    // Support Bearer Token auth for integration tests and automation
+    if (!user) {
+      const authHeader = request.headers.get('Authorization');
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const { data: { user: jwtUser } } = await supabase.auth.getUser(token);
+        if (jwtUser) {
+          user = jwtUser;
+          authError = null;
+        }
+      }
+    }
     
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

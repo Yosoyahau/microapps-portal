@@ -145,6 +145,34 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
     return null;
   };
 
+  const getBadges = (inputs: Record<string, string>) => {
+    const badges: string[] = [];
+    
+    // Look for specific key attributes
+    const keysToShow = ['budget', 'tone', 'platform', 'audience_level', 'goal', 'duration', 'length'];
+    for (const key of keysToShow) {
+      if (inputs[key]) {
+        let val = inputs[key];
+        if (key === 'budget') {
+          // Extract first word, e.g. "$0" or "Low" or "High" or "Bajo" or "Alto"
+          val = val.split(' ')[0];
+        } else if (key === 'audience_level') {
+          // Extract first word: "Beginner", "Intermediate", "Expert", "Principiante", "Intermedio", "Experto"
+          val = val.split(' ')[0];
+        } else if (key === 'duration' || key === 'length') {
+          // Extract first word: "Short", "Medium", "Long", "Corto", "Medio", "Largo"
+          val = val.split(' ')[0];
+        } else if (key === 'goal') {
+          if (val.includes('/')) {
+            val = val.split('/')[0];
+          }
+        }
+        badges.push(val);
+      }
+    }
+    return badges;
+  };
+
 
   if (isLoading) {
     return (
@@ -196,21 +224,34 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
         }
 
         const responseLanguage = exec.inputs.responseLanguage || exec.inputs.target_language || exec.inputs.language || exec.inputs.idioma;
+        const extraBadges = getBadges(exec.inputs);
 
         return (
-          <button
+          <div
             key={exec.id}
+            role="button"
+            tabIndex={0}
             onClick={() => onSelect(exec.id)}
-            className="flex flex-col text-left p-4 bg-white/5 border border-white/10 hover:bg-white/10 transition-colors rounded-xl gap-2 group relative"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                onSelect(exec.id);
+              }
+            }}
+            className="flex flex-col text-left p-4 bg-white/5 border border-white/10 hover:bg-white/10 transition-colors rounded-xl gap-2 group relative cursor-pointer"
           >
             <div className="flex items-center justify-between w-full pr-8">
               <span className="text-xs text-white/40">{dateStr}</span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {responseLanguage && (
                   <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white/10 text-white/70 uppercase">
                     {responseLanguage}
                   </span>
                 )}
+                {extraBadges.map((badgeText, idx) => (
+                  <span key={idx} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/20 text-primary-300 uppercase">
+                    {badgeText}
+                  </span>
+                ))}
                 <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
                   exec.status === 'completed' ? 'bg-green-500/20 text-green-400' :
                   exec.status === 'error' ? 'bg-red-500/20 text-red-400' :
@@ -235,7 +276,7 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
             >
               {mainQuery}
             </p>
-          </button>
+          </div>
         );
       })}
     </div>
