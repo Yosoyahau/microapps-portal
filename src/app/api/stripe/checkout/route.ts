@@ -65,11 +65,13 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: `Mock payment update failed: ${userError.message}` }, { status: 500 });
         }
 
-        // Clean up past overrides
-        await supabaseAdmin
-          .from('user_app_overrides')
-          .delete()
-          .eq('user_id', user.id);
+        // Clean up past overrides, but keep them if upgrading to basic
+        if (plan.slug !== 'basic') {
+          await supabaseAdmin
+            .from('user_app_overrides')
+            .delete()
+            .eq('user_id', user.id);
+        }
 
         return NextResponse.json({ success: true, url: `/dashboard?payment=success&plan=${encodeURIComponent(plan.slug)}` });
       }
