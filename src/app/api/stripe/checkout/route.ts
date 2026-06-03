@@ -73,7 +73,7 @@ export async function POST(request: Request) {
             .eq('user_id', user.id);
         }
 
-        return NextResponse.json({ success: true, url: `/dashboard?payment=success&plan=${encodeURIComponent(plan.slug)}` });
+        return NextResponse.json({ success: true, url: `/apps?payment=success&plan=${encodeURIComponent(plan.slug)}` });
       }
 
       return NextResponse.json({ error: 'Stripe API Key is not configured on the server.' }, { status: 500 });

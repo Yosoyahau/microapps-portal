@@ -4,8 +4,16 @@ export async function callGemini(prompt: string): Promise<string> {
     throw new Error("GEMINI_KEY is not defined");
   }
 
-  // We will try these models in order if we encounter 503 or 429 errors.
-  const models = ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-flash-latest"];
+  // We will try these models in order. Prefer low-latency -lite models for speed,
+  // and fall back to standard flash models if we encounter errors.
+  const models = [
+    "gemini-2.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-2.5-flash",
+    "gemini-3.5-flash",
+    "gemini-flash-latest"
+  ];
   const maxRetries = 3;
   let lastError: Error | null = null;
 

@@ -72,8 +72,8 @@ export async function GET(request: Request) {
 
     const origin = new URL(request.url).origin;
     
-    // Redirect to dashboard with success query parameter + plan slug
-    return NextResponse.redirect(`${origin}/dashboard?payment=success&plan=${encodeURIComponent(planSlug)}`);
+    // Redirect to apps with success query parameter + plan slug
+    return NextResponse.redirect(`${origin}/apps?payment=success&plan=${encodeURIComponent(planSlug)}`);
   } catch (err) {
     const error = err as Error;
     const origin = new URL(request.url).origin;
