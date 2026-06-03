@@ -65,13 +65,12 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: `Mock payment update failed: ${userError.message}` }, { status: 500 });
         }
 
-        // Clean up past overrides, but keep them if upgrading to basic
-        if (plan.slug !== 'basic') {
-          await supabaseAdmin
-            .from('user_app_overrides')
-            .delete()
-            .eq('user_id', user.id);
-        }
+        // Clean up past overrides (including trial overrides) when upgrading to any plan,
+        // so Basic plan users can select their included app fresh.
+        await supabaseAdmin
+          .from('user_app_overrides')
+          .delete()
+          .eq('user_id', user.id);
 
         return NextResponse.json({ success: true, url: `/apps?payment=success&plan=${encodeURIComponent(plan.slug)}` });
       }

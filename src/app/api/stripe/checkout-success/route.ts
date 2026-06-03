@@ -61,14 +61,12 @@ export async function GET(request: Request) {
     
     const planSlug = session.metadata?.planSlug || planData?.slug || '';
 
-    // Clean up past trial overrides to prevent override collisions,
-    // BUT keep them if the user upgraded to basic since basic relies on overrides for their chosen app.
-    if (planSlug !== 'basic') {
-      await supabaseAdmin
-        .from('user_app_overrides')
-        .delete()
-        .eq('user_id', userId);
-    }
+    // Clean up past overrides (including trial overrides) when upgrading to any plan,
+    // so Basic plan users can select their included app fresh.
+    await supabaseAdmin
+      .from('user_app_overrides')
+      .delete()
+      .eq('user_id', userId);
 
     const origin = new URL(request.url).origin;
     

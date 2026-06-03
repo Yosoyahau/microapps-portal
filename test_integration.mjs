@@ -149,7 +149,7 @@ async function runTests() {
     const { data: basicPlan } = await supabaseAdmin.from('plans').select('id').eq('slug', 'basic').single();
     if (!basicPlan) throw new Error("Basic plan slug not found in database.");
 
-    // Checkout success simulation for Basic plan: updates user and keeps overrides
+    // Checkout success simulation for Basic plan: updates user and clears overrides
     const { error: upgradeErr } = await supabaseAdmin.from('users').update({
       plan_id: basicPlan.id,
       plan_source: 'stripe',
@@ -158,21 +158,43 @@ async function runTests() {
     
     if (upgradeErr) throw upgradeErr;
 
-    // Simulate cleanup logic from checkout-success: should keep override for basic plan
+    // Simulate cleanup logic from checkout-success: clears overrides for basic plan upgrade
+    await supabaseAdmin.from('user_app_overrides').delete().eq('user_id', userId);
+
     const { data: profileAfterUpgrade } = await supabaseAdmin.from('users').select('plan_id').eq('id', userId).single();
     console.log(`Upgraded user to plan: ${profileAfterUpgrade.plan_id}`);
     
-    // Checkout success script deletion check simulation
-    // "if (planSlug !== 'basic') { delete overrides }" -> since it is basic, we don't delete.
     const { data: overridesAfterUpgrade } = await supabaseAdmin.from('user_app_overrides').select('*').eq('user_id', userId);
     console.log(`Overrides count after upgrade: ${overridesAfterUpgrade.length}`);
-    if (overridesAfterUpgrade.length !== 1) {
-      throw new Error("Overrides should not have been cleared for basic plan.");
+    if (overridesAfterUpgrade.length !== 0) {
+      throw new Error("Overrides should have been cleared for basic plan upgrade.");
     }
-    console.log("✅ Upgrade keeping overrides works.");
+    console.log("✅ Upgrade clearing overrides works.");
 
-    // 5. Test Basic plan app selection block (cannot select a second app)
-    console.log("\n5️⃣ Testing that Basic plan users cannot select a second app...");
+    // 5. Test Basic plan app selection (can select 1 app)
+    console.log("\n5️⃣ Testing that Basic plan user can select their included app...");
+    const basicRes = await fetch('http://localhost:3000/api/start-trial', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${testToken}`
+      },
+      body: JSON.stringify({ appId: app1.id })
+    });
+
+    const basicJson = await basicRes.json();
+    console.log("Response:", basicJson);
+    if (!basicRes.ok) throw new Error("Basic plan user failed to select app: " + (basicJson.error || basicRes.statusText));
+
+    const { data: overridesAfterSelect } = await supabaseAdmin.from('user_app_overrides').select('*').eq('user_id', userId);
+    console.log(`Overrides count after selection: ${overridesAfterSelect.length}`);
+    if (overridesAfterSelect.length !== 1 || overridesAfterSelect[0].app_id !== app1.id) {
+      throw new Error("Override was not correctly set after selection.");
+    }
+    console.log("✅ Selection of first app on Basic works.");
+
+    // 6. Test that Basic plan users cannot select a second app
+    console.log("\n6️⃣ Testing that Basic plan users cannot select a second app...");
     const basicRes2 = await fetch('http://localhost:3000/api/start-trial', {
       method: 'POST',
       headers: {
@@ -189,38 +211,6 @@ async function runTests() {
     } else {
       console.log("✅ Correctly rejected second app selection with error:", basicJson2.error);
     }
-
-    // 6. Test App selection for Basic user if they had NO overrides
-    console.log("\n6️⃣ Testing Basic app selection if they had NO initial overrides...");
-    // Clear overrides first to simulate fresh checkout without trial
-    await supabaseAdmin.from('user_app_overrides').delete().eq('user_id', userId);
-    
-    const selectRes = await fetch('http://localhost:3000/api/start-trial', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${testToken}`
-      },
-      body: JSON.stringify({ appId: app2.id })
-    });
-
-    const selectJson = await selectRes.json();
-    console.log("Response:", selectJson);
-    if (!selectRes.ok) throw new Error("Basic plan user failed to select app: " + (selectJson.error || selectRes.statusText));
-
-    const { data: finalProfile } = await supabaseAdmin.from('users').select('*').eq('id', userId).single();
-    const { data: finalOverrides } = await supabaseAdmin.from('user_app_overrides').select('*').eq('user_id', userId);
-
-    console.log(`Database state: plan_source=${finalProfile.plan_source}, plan_id=${finalProfile.plan_id}`);
-    console.log(`Overrides count: ${finalOverrides.length} (App ID: ${finalOverrides[0]?.app_id})`);
-
-    if (finalProfile.plan_id !== basicPlan.id || finalProfile.plan_source !== 'stripe') {
-      throw new Error("User plan was incorrectly downgraded or changed!");
-    }
-    if (finalOverrides.length !== 1 || finalOverrides[0].app_id !== app2.id) {
-      throw new Error("Override was not correctly set.");
-    }
-    console.log("✅ Basic plan app selection works without downgrading plan.");
 
     // 7. Test execution creation & deletion (RLS policy check)
     console.log("\n7️⃣ Testing execution creation and deletion (RLS)...");
