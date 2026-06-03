@@ -13,37 +13,59 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [hasPlan, setHasPlan] = useState(false);
   const [isTrialPending, setIsTrialPending] = useState(false);
+  const [recentExecutions, setRecentExecutions] = useState<any[]>([]);
   const supabase = createClient();
 
   useEffect(() => {
-    async function checkPlan() {
-      // If redirected from a successful payment, we know the plan is active — set immediately
-      // to prevent the "Start Trial" banner from flashing before DB query completes
+    async function checkPlanAndFetchActivity() {
       const params = new URLSearchParams(window.location.search);
+      let skipDbCheck = false;
       if (params.get("payment") === "success") {
         setHasPlan(true);
-        setLoading(false);
-        return;
+        skipDbCheck = true;
       }
 
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { data } = await supabase
-          .from('users')
-          .select('plan_id, plan_source, trial_ends_at')
-          .eq('id', user.id)
-          .single();
-        if (data) {
-          if (data.plan_id || data.plan_source) {
-            setHasPlan(true);
-          } else if (data.trial_ends_at && new Date(data.trial_ends_at) > new Date()) {
-            setIsTrialPending(true);
+        if (!skipDbCheck) {
+          const { data } = await supabase
+            .from('users')
+            .select('plan_id, plan_source, trial_ends_at')
+            .eq('id', user.id)
+            .single();
+          if (data) {
+            if (data.plan_id || data.plan_source) {
+              setHasPlan(true);
+            } else if (data.trial_ends_at && new Date(data.trial_ends_at) > new Date()) {
+              setIsTrialPending(true);
+            }
           }
+        }
+
+        // Fetch user's actual recent executions
+        const { data: executions } = await supabase
+          .from('app_executions')
+          .select(`
+            id,
+            created_at,
+            status,
+            micro_apps (
+              name_en,
+              name_es,
+              slug
+            )
+          `)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(5);
+
+        if (executions) {
+          setRecentExecutions(executions);
         }
       }
       setLoading(false);
     }
-    checkPlan();
+    checkPlanAndFetchActivity();
   }, [supabase]);
 
   const title = language === 'en' ? 'Dashboard Overview' : 'Resumen del Panel';
@@ -78,6 +100,55 @@ export default function DashboardPage() {
     { id: 3, user: 'System', action: language === 'en' ? 'database backup completed' : 'respaldo de base de datos completado', time: language === 'en' ? '1 hour ago' : 'Hace 1 hora' },
     { id: 4, user: 'Anna Lee', action: language === 'en' ? 'upgraded to Pro' : 'mejoró a Pro', time: language === 'en' ? '3 hours ago' : 'Hace 3 horas', amount: '$49.00' },
   ];
+
+  const displayTimeline = recentExecutions.length > 0
+    ? recentExecutions.map(exec => {
+        const appName = language === 'en' ? exec.micro_apps?.name_en : exec.micro_apps?.name_es;
+        const dateObj = new Date(exec.created_at);
+        
+        // Relative time format
+        const rtf = new Intl.RelativeTimeFormat(language === 'en' ? 'en' : 'es', { numeric: 'auto' });
+        const daysDifference = Math.round((dateObj.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+        let timeStr = '';
+        if (Math.abs(daysDifference) < 1) {
+          const hoursDiff = Math.round((dateObj.getTime() - new Date().getTime()) / (1000 * 60 * 60));
+          if (Math.abs(hoursDiff) < 1) {
+            const minDiff = Math.round((dateObj.getTime() - new Date().getTime()) / (1000 * 60));
+            timeStr = rtf.format(minDiff, 'minute');
+          } else {
+            timeStr = rtf.format(hoursDiff, 'hour');
+          }
+        } else {
+          timeStr = rtf.format(daysDifference, 'day');
+        }
+
+        const actionText = exec.status === 'completed' 
+          ? (language === 'en' ? 'Generated content' : 'Contenido generado')
+          : exec.status === 'error'
+            ? (language === 'en' ? 'Generation failed' : 'Generación fallida')
+            : (language === 'en' ? 'Processing content' : 'Procesando contenido');
+
+        return {
+          id: exec.id,
+          title: appName || 'AI Micro-App',
+          action: actionText,
+          time: timeStr,
+          status: exec.status,
+          slug: exec.micro_apps?.slug,
+          isReal: true,
+          amount: undefined
+        };
+      })
+    : timeline.map(item => ({
+        id: String(item.id),
+        title: item.user,
+        action: item.action,
+        time: item.time,
+        amount: item.amount,
+        isReal: false,
+        slug: null,
+        status: undefined
+      }));
 
   // Static array for chart bars to avoid hydration mismatch
   const barHeights = [40, 70, 45, 90, 65, 85, 100];
@@ -243,10 +314,10 @@ export default function DashboardPage() {
               <GlassCard className="p-6 flex-1 flex flex-col min-h-[250px]">
                 <h2 className="text-lg font-semibold text-base-content mb-6 shrink-0">{recentAct}</h2>
                 <div className="space-y-5 flex-1">
-                  {timeline.map((item) => (
+                  {displayTimeline.map((item, index) => (
                     <div key={item.id} className="flex gap-4 relative">
                       {/* Timeline connecting line */}
-                      {item.id !== timeline.length && (
+                      {index !== displayTimeline.length - 1 && (
                         <div className="absolute left-4 top-10 bottom-[-20px] w-px bg-base-content/10" />
                       )}
                       
@@ -256,7 +327,14 @@ export default function DashboardPage() {
                       
                       <div className="flex-1 pb-1">
                         <p className="text-sm text-base-content/80">
-                          <span className="font-semibold text-base-content">{item.user}</span> {item.action}
+                          {item.slug ? (
+                            <Link href={`/apps/${item.slug}`} className="font-semibold text-base-content hover:text-primary transition-colors">
+                              {item.title}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold text-base-content">{item.title}</span>
+                          )}{" "}
+                          {item.action}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-xs text-base-content/40">{item.time}</span>
@@ -264,6 +342,18 @@ export default function DashboardPage() {
                             <>
                               <span className="w-1 h-1 rounded-full bg-base-content/20" />
                               <span className="text-xs font-medium text-accent-warm">{item.amount}</span>
+                            </>
+                          )}
+                          {item.isReal && (
+                            <>
+                              <span className="w-1 h-1 rounded-full bg-base-content/20" />
+                              <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full ${
+                                item.status === 'completed' ? 'bg-green-500/20 text-green-400' :
+                                item.status === 'error' ? 'bg-red-500/20 text-red-400' :
+                                'bg-primary/20 text-primary-300'
+                              }`}>
+                                {item.status}
+                              </span>
                             </>
                           )}
                         </div>
