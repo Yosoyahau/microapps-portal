@@ -28,6 +28,7 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
   const [error, setError] = useState<string | null>(null);
 
   const supabase = createClient();
+  const deletingRef = React.useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!appId) return;
@@ -45,7 +46,9 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
           .order('created_at', { ascending: false });
 
         if (fetchError) throw fetchError;
-        setHistory((data as ExecutionRow[]) || []);
+        // Filter out any IDs that are currently being deleted (race condition guard)
+        const rows = (data as ExecutionRow[]) || [];
+        setHistory(rows.filter(r => !deletingRef.current.has(r.id)));
       } catch (err) {
         const errorObject = err as Error;
         setError(errorObject.message);
@@ -63,7 +66,7 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
         table: 'app_executions',
         filter: `app_id=eq.${appId}`
       }, () => {
-        // Refetch silently on any insert/update
+        // Refetch silently on any insert/update (guard against race with delete)
         fetchHistory();
       })
       .subscribe();
@@ -73,22 +76,40 @@ export function AppHistory({ appId, onSelect }: AppHistoryProps) {
     };
   }, [appId, supabase]);
 
+
   const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     if (!confirm(language === 'en' ? 'Are you sure you want to delete this record?' : '¿Seguro que quieres eliminar este registro?')) return;
     
-    // Optimistic delete
+    // Track that we're deleting this ID to prevent realtime from re-adding it
+    deletingRef.current.add(id);
+
+    // Optimistic delete from local state
     setHistory(prev => prev.filter(h => h.id !== id));
     
-    // Database delete
+    // Database delete (with user_id to satisfy RLS)
+    const { data: { user } } = await supabase.auth.getUser();
     const { error: deleteError } = await supabase
       .from('app_executions')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .eq('user_id', user?.id ?? '');
       
+    deletingRef.current.delete(id);
+
     if (deleteError) {
       console.error('Error deleting:', deleteError);
-      // Supabase realtime will fetch the actual state if needed, or we could refetch here
+      // Restore state by refetching since delete failed
+      const { data: { user: u } } = await supabase.auth.getUser();
+      if (u) {
+        const { data } = await supabase
+          .from('app_executions')
+          .select('*')
+          .eq('app_id', appId)
+          .eq('user_id', u.id)
+          .order('created_at', { ascending: false });
+        if (data) setHistory(data as ExecutionRow[]);
+      }
     }
   };
 

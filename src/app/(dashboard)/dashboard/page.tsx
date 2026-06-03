@@ -17,6 +17,15 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function checkPlan() {
+      // If redirected from a successful payment, we know the plan is active — set immediately
+      // to prevent the "Start Trial" banner from flashing before DB query completes
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("payment") === "success") {
+        setHasPlan(true);
+        setLoading(false);
+        return;
+      }
+
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         const { data } = await supabase

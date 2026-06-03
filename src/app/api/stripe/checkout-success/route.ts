@@ -58,10 +58,19 @@ export async function GET(request: Request) {
       .delete()
       .eq('user_id', userId);
 
+    // Fetch the plan slug to pass to the client for immediate celebration
+    const { data: planData } = await supabaseAdmin
+      .from('plans')
+      .select('slug')
+      .eq('id', planId)
+      .single();
+    
+    const planSlug = session.metadata?.planSlug || planData?.slug || '';
+
     const origin = new URL(request.url).origin;
     
-    // Redirect to dashboard with success query parameter
-    return NextResponse.redirect(`${origin}/dashboard?payment=success`);
+    // Redirect to dashboard with success query parameter + plan slug
+    return NextResponse.redirect(`${origin}/dashboard?payment=success&plan=${encodeURIComponent(planSlug)}`);
   } catch (err) {
     const error = err as Error;
     const origin = new URL(request.url).origin;

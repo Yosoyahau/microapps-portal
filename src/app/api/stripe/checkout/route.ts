@@ -71,7 +71,7 @@ export async function POST(request: Request) {
           .delete()
           .eq('user_id', user.id);
 
-        return NextResponse.json({ success: true, url: `/dashboard?payment=success` });
+        return NextResponse.json({ success: true, url: `/dashboard?payment=success&plan=${encodeURIComponent(plan.slug)}` });
       }
 
       return NextResponse.json({ error: 'Stripe API Key is not configured on the server.' }, { status: 500 });
@@ -104,6 +104,7 @@ export async function POST(request: Request) {
       metadata: {
         userId: user.id,
         planId: plan.id,
+        planSlug: plan.slug,
       },
       customer_email: user.email,
     });

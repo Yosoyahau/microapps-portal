@@ -27,6 +27,8 @@ export function ClientDashboardLayout({
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("payment") === "success") {
+      const planSlug = params.get("plan") || "";
+      
       toast({
         title: language === "en" 
           ? "Payment processed successfully! Your plan has been upgraded." 
@@ -34,25 +36,29 @@ export function ClientDashboardLayout({
         type: "success"
       });
       
-      // Check if user upgraded specifically to Professional to trigger custom celebration
-      const checkProfessionalUpgrade = async () => {
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data } = await supabase
-            .from('users')
-            .select('plans(slug)')
-            .eq('id', user.id)
-            .single();
-          const plansObj = data?.plans as unknown as { slug: string } | { slug: string }[] | null;
-          const planSlug = Array.isArray(plansObj) ? plansObj[0]?.slug : plansObj?.slug;
-          if (planSlug === 'professional') {
-            setShowProCelebration(true);
+      // Immediately trigger Pro celebration if plan slug is already in URL (no DB round-trip needed)
+      if (planSlug === 'professional') {
+        setShowProCelebration(true);
+      } else if (!planSlug) {
+        // Fallback: query DB only if slug was not passed in URL
+        const checkProfessionalUpgrade = async () => {
+          const supabase = createClient();
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data } = await supabase
+              .from('users')
+              .select('plans(slug)')
+              .eq('id', user.id)
+              .single();
+            const plansObj = data?.plans as unknown as { slug: string } | { slug: string }[] | null;
+            const slug = Array.isArray(plansObj) ? plansObj[0]?.slug : plansObj?.slug;
+            if (slug === 'professional') {
+              setShowProCelebration(true);
+            }
           }
-        }
-      };
-      
-      checkProfessionalUpgrade();
+        };
+        checkProfessionalUpgrade();
+      }
       
       // Clean up search parameters from browser history
       const newUrl = window.location.pathname;
