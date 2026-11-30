@@ -1,14 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { useTranslation } from "@/hooks/useTranslation";
 import { X, Sparkles, Rocket, BarChart3, ShieldCheck, PenTool, Mail, Briefcase, Share2, Video, LayoutGrid, FileText, MessageSquare, Zap, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   PenTool, Mail, Briefcase, Share2, Video, LayoutGrid, Sparkles, FileText, MessageSquare, Zap
 };
+
+interface OnboardingApp {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_es: string;
+  description_en?: string;
+  description_es?: string;
+  icon?: string;
+}
 
 const fireConfetti = () => {
   const duration = 4000;
@@ -19,12 +29,17 @@ const fireConfetti = () => {
     return Math.random() * (max - min) + min;
   }
 
-  let starShape: any = null;
+  let starShape: confetti.Shape | null = null;
   try {
-    starShape = (confetti as any).shapeFromPath({
-      path: 'M 12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9 Z'
-    });
-  } catch (e) {
+    const confettiWithShapes = confetti as unknown as {
+      shapeFromPath?: (opts: { path: string }) => confetti.Shape;
+    };
+    if (confettiWithShapes.shapeFromPath) {
+      starShape = confettiWithShapes.shapeFromPath({
+        path: 'M 12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9 Z'
+      });
+    }
+  } catch {
     // Fallback if not supported
   }
 
@@ -58,13 +73,12 @@ const fireConfetti = () => {
 export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean }) {
   const { language } = useTranslation();
   const [step, setStep] = useState<"hidden" | "confetti" | "onboarding">("hidden");
-  const [apps, setApps] = useState<any[]>([]);
-  const [loadingApps, setLoadingApps] = useState(false);
+  const [apps, setApps] = useState<OnboardingApp[]>([]);
+  const [loadingApps, setLoadingApps] = useState(true);
 
 
   useEffect(() => {
     if (step === "onboarding") {
-      setLoadingApps(true);
       const supabase = createClient();
       supabase
         .from('micro_apps')
@@ -72,7 +86,7 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
         .order('created_at', { ascending: true })
         .then(({ data }) => {
           if (data) {
-            setApps(data);
+            setApps(data as OnboardingApp[]);
           }
           setLoadingApps(false);
         });
@@ -236,7 +250,7 @@ export function WelcomeConfetti({ initialShow = false }: { initialShow?: boolean
                   {apps.map((app, idx) => {
                     const name = language === 'en' ? app.name_en : app.name_es;
                     const description = language === 'en' ? app.description_en : app.description_es;
-                    const AppIcon = ICON_MAP[app.icon] ?? Sparkles;
+                    const AppIcon = (app.icon && ICON_MAP[app.icon]) || Sparkles;
                     
                     return (
                       <div 

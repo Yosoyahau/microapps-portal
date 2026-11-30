@@ -8,13 +8,24 @@ import { Users, Activity, TrendingUp, DollarSign, Plus, ArrowRight, ArrowUpRight
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
+interface RecentExecution {
+  id: string;
+  created_at: string;
+  status: string;
+  micro_apps: {
+    name_en: string;
+    name_es: string;
+    slug: string;
+  } | null;
+}
+
 export default function DashboardPage() {
   const { language } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [hasPlan, setHasPlan] = useState(false);
   const [isTrialPending, setIsTrialPending] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [recentExecutions, setRecentExecutions] = useState<any[]>([]);
+  const [recentExecutions, setRecentExecutions] = useState<RecentExecution[]>([]);
   const supabase = createClient();
 
   useEffect(() => {
@@ -65,7 +76,14 @@ export default function DashboardPage() {
           .limit(5);
 
         if (executions) {
-          setRecentExecutions(executions);
+          setRecentExecutions(
+            executions.map((e) => ({
+              id: e.id,
+              created_at: e.created_at,
+              status: e.status,
+              micro_apps: Array.isArray(e.micro_apps) ? (e.micro_apps[0] ?? null) : (e.micro_apps ?? null),
+            }))
+          );
         }
       }
       setLoading(false);

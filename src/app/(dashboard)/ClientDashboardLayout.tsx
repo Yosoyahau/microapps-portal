@@ -38,7 +38,7 @@ export function ClientDashboardLayout({
       
       // Immediately trigger Pro celebration if plan slug is already in URL (no DB round-trip needed)
       if (planSlug === 'professional') {
-        setShowProCelebration(true);
+        setTimeout(() => setShowProCelebration(true), 0);
       } else if (!planSlug) {
         // Fallback: query DB only if slug was not passed in URL
         const checkProfessionalUpgrade = async () => {

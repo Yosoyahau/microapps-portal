@@ -65,7 +65,7 @@ export function AppsGrid({ apps, accessibleSlugs, userPlanSlug, hasPlan }: AppsG
       
       const trialApp = apps.find(a => a.id === appId);
       if (trialApp) {
-        window.location.href = `/apps/${trialApp.slug}`;
+        window.location.assign(`/apps/${trialApp.slug}`);
       }
     } catch (err) {
       const error = err as Error;

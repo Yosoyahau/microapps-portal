@@ -28,8 +28,8 @@ interface Execution {
   id: string;
   status: string;
   created_at: string;
-  inputs?: any;
-  result?: any;
+  inputs?: Record<string, unknown> | null;
+  result?: { markdown?: string } | null;
   error_message?: string | null;
   micro_apps?: AppInfo;
 }

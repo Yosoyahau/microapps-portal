@@ -68,7 +68,7 @@ export function PlansGrid({ plans, userPlanId }: PlansGridProps) {
       }
       
       if (data.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
       }
     } catch (err) {
       // Ensure required Stripe keys are present

@@ -4,7 +4,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_dummy_key_for_build_purposes', {
-  apiVersion: '2025-02-24-preview' as any,
+  apiVersion: '2025-02-24-preview' as unknown as NonNullable<ConstructorParameters<typeof Stripe>[1]>['apiVersion'],
 });
 
 export async function POST(request: Request) {

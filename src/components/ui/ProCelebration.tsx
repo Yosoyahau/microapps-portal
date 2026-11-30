@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { useTranslation } from "@/hooks/useTranslation";
 import { X, Sparkles, Award, Zap, Star, ShieldCheck } from "lucide-react";
@@ -20,12 +20,17 @@ const fireCelebrationConfetti = () => {
     return Math.random() * (max - min) + min;
   };
 
-  let starShape: any = null;
+  let starShape: confetti.Shape | null = null;
   try {
-    starShape = (confetti as any).shapeFromPath({
-      path: 'M 12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9 Z'
-    });
-  } catch (e) {
+    const confettiWithShapes = confetti as unknown as {
+      shapeFromPath?: (opts: { path: string }) => confetti.Shape;
+    };
+    if (confettiWithShapes.shapeFromPath) {
+      starShape = confettiWithShapes.shapeFromPath({
+        path: 'M 12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9 Z'
+      });
+    }
+  } catch {
     // Fallback if not supported
   }
 
@@ -58,21 +63,18 @@ const fireCelebrationConfetti = () => {
 
 export function ProCelebration({ isOpen, onClose }: ProCelebrationProps) {
   const { language } = useTranslation();
-  const [show, setShow] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setShow(true);
       // Fire the confetti star rain immediately
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         fireCelebrationConfetti();
       }, 100);
-    } else {
-      setShow(false);
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
-  if (!show) return null;
+  if (!isOpen) return null;
 
   return (
     <>
