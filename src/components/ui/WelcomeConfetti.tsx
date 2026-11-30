@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { useTranslation } from "@/hooks/useTranslation";
-import { X, Sparkles, Rocket, BarChart3, ShieldCheck, PenTool, Mail, Briefcase, Share2, Video, LayoutGrid, FileText, MessageSquare, Zap, Loader2 } from "lucide-react";
+import { X, Sparkles, PenTool, Mail, Briefcase, Share2, Video, LayoutGrid, FileText, MessageSquare, Zap, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {

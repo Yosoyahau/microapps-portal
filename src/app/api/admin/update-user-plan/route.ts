@@ -24,16 +24,6 @@ export async function POST(request: Request) {
       process.env.SUPABASE_SECRET_KEY!
     );
 
-    let planSlug = '';
-    if (planId && planId !== '__trial__') {
-      const { data: planData } = await supabaseAdmin
-        .from('plans')
-        .select('slug')
-        .eq('id', planId)
-        .single();
-      planSlug = planData?.slug || '';
-    }
-
     const updateData = planId === '__trial__'
       ? { plan_id: null, plan_source: 'trial', plan_assigned_at: new Date().toISOString() }
       : planId

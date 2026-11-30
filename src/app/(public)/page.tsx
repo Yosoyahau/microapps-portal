@@ -208,7 +208,7 @@ export default function LandingPage() {
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {plans.map((plan, idx) => {
+              {plans.map((plan) => {
                 const name = language === 'en' ? plan.name_en : plan.name_es;
                 const desc = language === 'en' ? plan.description_en : plan.description_es;
                 const features: string[] = language === 'en'
