@@ -28,9 +28,10 @@ interface AppsGridProps {
   apps: App[];
   accessibleSlugs: string[];
   userPlanSlug?: string;
+  hasPlan?: boolean;
 }
 
-export function AppsGrid({ apps, accessibleSlugs, userPlanSlug }: AppsGridProps) {
+export function AppsGrid({ apps, accessibleSlugs, userPlanSlug, hasPlan }: AppsGridProps) {
   const { language } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
@@ -77,9 +78,15 @@ export function AppsGrid({ apps, accessibleSlugs, userPlanSlug }: AppsGridProps)
     }
   };
 
-  const accessibleApps = apps.filter(app => accessibleSlugs.includes(app.slug));
   const trialEligibleApps = apps.filter(app => !accessibleSlugs.includes(app.slug) && app.access_tier === 'trial_eligible');
-  const otherLockedApps = apps.filter(app => !accessibleSlugs.includes(app.slug) && app.access_tier !== 'trial_eligible');
+  const showSelectionUI = !hasPlan && trialEligibleApps.length > 0;
+
+  const accessibleApps = apps.filter(app => accessibleSlugs.includes(app.slug));
+  const otherLockedApps = apps.filter(app => {
+    if (accessibleSlugs.includes(app.slug)) return false;
+    if (showSelectionUI && app.access_tier === 'trial_eligible') return false;
+    return true;
+  });
 
   return (
     <div className="space-y-12">
@@ -124,8 +131,10 @@ export function AppsGrid({ apps, accessibleSlugs, userPlanSlug }: AppsGridProps)
         )}
       </div>
 
-      {/* SECTION 2: Trial Selection Section / App Choice for Basic (Only if no apps accessible yet) */}
-      {!hasAccessToAny && trialEligibleApps.length > 0 && (
+      {/* SECTION 2: Trial/App Selection
+          - Show for users with NO plan assigned
+          - Also show for Basic plan users who haven't chosen their included app yet */}
+      {showSelectionUI && (
         <div className="space-y-6 pt-6 border-t border-white/5">
           <div className="bg-primary/10 border border-primary/20 rounded-2xl p-6">
             <h2 className="text-xl font-bold text-white mb-1">
@@ -189,6 +198,25 @@ export function AppsGrid({ apps, accessibleSlugs, userPlanSlug }: AppsGridProps)
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2b: User has a non-basic plan but no apps configured yet (admin needs to set up plan_apps) */}
+      {!hasAccessToAny && hasPlan && (
+        <div className="pt-6 border-t border-white/5">
+          <div className="bg-white/3 border border-white/10 rounded-2xl p-8 text-center space-y-3">
+            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mx-auto">
+              <Sparkles className="w-6 h-6 text-primary" />
+            </div>
+            <h3 className="text-lg font-bold text-white">
+              {language === 'en' ? 'Your plan is being set up' : 'Tu plan está siendo configurado'}
+            </h3>
+            <p className="text-white/50 text-sm max-w-md mx-auto">
+              {language === 'en'
+                ? 'Your account has a plan assigned but no applications have been enabled yet. Please contact the administrator to configure your plan apps.'
+                : 'Tu cuenta tiene un plan asignado pero aún no se han habilitado las aplicaciones. Contacta al administrador para que configure las apps de tu plan.'}
+            </p>
           </div>
         </div>
       )}

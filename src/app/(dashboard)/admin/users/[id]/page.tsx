@@ -10,12 +10,18 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
+    process.env.SUPABASE_SECRET_KEY!,
+    {
+      auth: { persistSession: false },
+      global: {
+        fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' })
+      }
+    }
   );
 
   const { data: user } = await supabaseAdmin
     .from('users')
-    .select('id, email, first_name, last_name, role, created_at, plan_id, plans(id, name_en, name_es, price_monthly)')
+    .select('id, email, first_name, last_name, role, created_at, plan_id, plan_source, plans(id, name_en, name_es, price_monthly)')
     .eq('id', id)
     .single();
 
@@ -23,21 +29,27 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
     return <div>User not found</div>;
   }
 
-  const { data: plans } = await supabaseAdmin
+  const { data: allPlans } = await supabaseAdmin
     .from('plans')
     .select('id, name_en, name_es, price_monthly')
     .eq('is_active', true)
+    .gt('price_monthly', 0)  // Exclude free/trial plans — trial handled via __trial__ option
     .order('sort_order', { ascending: true });
 
   const { data: rawExecutions } = await supabaseAdmin
     .from('app_executions')
-    .select('id, status, created_at, micro_apps(slug, name_en, name_es)')
+    .select('id, status, created_at, inputs, result, error_message, micro_apps(slug, name_en, name_es)')
     .eq('user_id', id)
     .order('created_at', { ascending: false })
     .limit(10);
 
+  const { data: authUserResp } = await supabaseAdmin.auth.admin.getUserById(id);
+  const authUser = authUserResp?.user;
+  const userLanguage = authUser?.user_metadata?.language || 'es';
+
   const normalizedUser = {
     ...user,
+    language: userLanguage,
     plans: Array.isArray(user.plans) ? user.plans[0] : user.plans
   };
 
@@ -58,8 +70,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <UserDetailClient 
+      key={`${normalizedUser.id}-${normalizedUser.plan_id}-${normalizedUser.plan_source}-${normalizedUser.role}-${normalizedUser.language}`}
       user={normalizedUser} 
-      plans={plans || []} 
+      plans={allPlans || []} 
       accessibleSlugs={accessibleSlugs} 
       executions={normalizedExecutions}
     />

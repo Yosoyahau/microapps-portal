@@ -23,6 +23,9 @@ interface UserData {
   last_name: string;
   role: string;
   created_at: string;
+  language?: string | null;
+  plan_id?: string | null;
+  plan_source?: string | null;
   plans?: Plan | null;
 }
 
@@ -87,6 +90,7 @@ export function UsersTable({ users, plans }: UsersTableProps) {
               <tr>
                 <th className="px-6 py-4 font-medium">{language === 'en' ? 'User' : 'Usuario'}</th>
                 <th className="px-6 py-4 font-medium">{language === 'en' ? 'Role' : 'Rol'}</th>
+                <th className="px-6 py-4 font-medium">{language === 'en' ? 'Language' : 'Idioma'}</th>
                 <th className="px-6 py-4 font-medium">{language === 'en' ? 'Plan' : 'Plan'}</th>
                 <th className="px-6 py-4 font-medium">{language === 'en' ? 'Joined' : 'Registro'}</th>
                 <th className="px-6 py-4 font-medium text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
@@ -95,9 +99,12 @@ export function UsersTable({ users, plans }: UsersTableProps) {
             <tbody className="divide-y divide-white/5 bg-[#0f0a1c]">
               {paginatedUsers.map((u) => {
                 const initials = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}`.toUpperCase() || '?';
-                const planName = u.plans 
-                  ? (language === 'en' ? u.plans.name_en : u.plans.name_es)
-                  : (language === 'en' ? 'No Plan' : 'Sin Plan');
+                let planName = language === 'en' ? 'No Plan' : 'Sin Plan';
+                if (u.plans) {
+                  planName = language === 'en' ? u.plans.name_en : u.plans.name_es;
+                } else if (u.plan_source === 'trial') {
+                  planName = language === 'en' ? '⏱ 7-Day Free Trial' : '⏱ Prueba 7 Días';
+                }
                 
                 return (
                   <tr key={u.id} className="hover:bg-white/5 transition-colors">
@@ -128,8 +135,20 @@ export function UsersTable({ users, plans }: UsersTableProps) {
                     <td className="px-6 py-4">
                       <span className={cn(
                         "text-xs font-medium px-2.5 py-1 rounded-full border",
+                        u.language === 'en'
+                          ? "bg-sky-500/10 text-sky-400 border-sky-500/20"
+                          : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                      )}>
+                        {u.language === 'en' ? '🇬🇧 EN' : '🇪🇸 ES'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={cn(
+                        "text-xs font-medium px-2.5 py-1 rounded-full border",
                         u.plans 
                           ? "bg-primary/10 text-primary border-primary/20" 
+                          : u.plan_source === 'trial'
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                           : "bg-white/5 text-white/40 border-white/10"
                       )}>
                         {planName}
@@ -155,7 +174,7 @@ export function UsersTable({ users, plans }: UsersTableProps) {
               
               {paginatedUsers.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-white/40">
+                  <td colSpan={6} className="px-6 py-12 text-center text-white/40">
                     {language === 'en' ? 'No users found.' : 'No se encontraron usuarios.'}
                   </td>
                 </tr>

@@ -120,6 +120,8 @@ export function AppWorkspace({ appId: _appId, currentExecutionId, schema }: AppW
   const renderValue = (value: string) => {
     if (value === 'true') return <Check className="w-5 h-5 text-green-500" />;
     if (value === 'false') return <X className="w-5 h-5 text-red-500" />;
+    if (value === 'es') return <span className="text-white/80">{language === 'en' ? 'Spanish' : 'Español'}</span>;
+    if (value === 'en') return <span className="text-white/80">{language === 'en' ? 'English' : 'Inglés'}</span>;
     return <span className="text-white/80">{value}</span>;
   };
 

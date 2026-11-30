@@ -47,8 +47,14 @@ export async function updateSession(request: NextRequest) {
   if (user && isAuthPage && !request.nextUrl.pathname.startsWith('/auth')) {
     const url = request.nextUrl.clone();
     url.pathname = '/';
-    return NextResponse.redirect(url);
+    // Use supabaseResponse as the base so refreshed session cookies are preserved
+    const redirectResponse = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach(({ name, value, ...options }) => {
+      redirectResponse.cookies.set(name, value, options as Parameters<typeof redirectResponse.cookies.set>[2]);
+    });
+    return redirectResponse;
   }
 
   return supabaseResponse;
+
 }

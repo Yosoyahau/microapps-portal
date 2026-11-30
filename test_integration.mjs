@@ -171,8 +171,8 @@ async function runTests() {
     }
     console.log("✅ Upgrade clearing overrides works.");
 
-    // 5. Test Basic plan app selection (can select 1 app)
-    console.log("\n5️⃣ Testing that Basic plan user can select their included app...");
+    // 5. Test that Basic plan users cannot use start-trial API (since they have a paid plan and apps are assigned dynamically)
+    console.log("\n5️⃣ Testing that Basic plan user is blocked from start-trial endpoint...");
     const basicRes = await fetch('http://localhost:3000/api/start-trial', {
       method: 'POST',
       headers: {
@@ -184,32 +184,10 @@ async function runTests() {
 
     const basicJson = await basicRes.json();
     console.log("Response:", basicJson);
-    if (!basicRes.ok) throw new Error("Basic plan user failed to select app: " + (basicJson.error || basicRes.statusText));
-
-    const { data: overridesAfterSelect } = await supabaseAdmin.from('user_app_overrides').select('*').eq('user_id', userId);
-    console.log(`Overrides count after selection: ${overridesAfterSelect.length}`);
-    if (overridesAfterSelect.length !== 1 || overridesAfterSelect[0].app_id !== app1.id) {
-      throw new Error("Override was not correctly set after selection.");
-    }
-    console.log("✅ Selection of first app on Basic works.");
-
-    // 6. Test that Basic plan users cannot select a second app
-    console.log("\n6️⃣ Testing that Basic plan users cannot select a second app...");
-    const basicRes2 = await fetch('http://localhost:3000/api/start-trial', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${testToken}`
-      },
-      body: JSON.stringify({ appId: app2.id })
-    });
-
-    const basicJson2 = await basicRes2.json();
-    console.log("Response:", basicJson2);
-    if (basicRes2.ok) {
-      throw new Error("Basic plan user was incorrectly allowed to select a second app!");
+    if (basicRes.ok) {
+      throw new Error("Basic plan user was incorrectly allowed to call start-trial!");
     } else {
-      console.log("✅ Correctly rejected second app selection with error:", basicJson2.error);
+      console.log("✅ Correctly blocked paid plan user from start-trial with error:", basicJson.error);
     }
 
     // 7. Test execution creation & deletion (RLS policy check)

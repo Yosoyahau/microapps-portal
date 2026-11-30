@@ -37,6 +37,7 @@ export function MicroAppRunner({ appSlug }: MicroAppRunnerProps) {
   const [currentExecutionId, setCurrentExecutionId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formInitialValues, setFormInitialValues] = useState<Record<string, string>>({});
+  const [formResetKey, setFormResetKey] = useState(0);
   const [isExpired, setIsExpired] = useState(false);
   
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -48,6 +49,7 @@ export function MicroAppRunner({ appSlug }: MicroAppRunnerProps) {
       setCurrentExecutionId(null);
       setActiveTab('form');
       setFormInitialValues({});
+      setFormResetKey(prev => prev + 1);
     }, 0);
 
     const fetchApp = async () => {
@@ -100,6 +102,8 @@ export function MicroAppRunner({ appSlug }: MicroAppRunnerProps) {
       const data = await res.json();
       if (res.ok && data.executionId) {
         setCurrentExecutionId(data.executionId);
+        setFormInitialValues({});
+        setFormResetKey(prev => prev + 1);
         setActiveTab('history'); // Optional: Move to history tab or keep on form
         if (window.innerWidth < 768 && workspaceRef.current) {
           workspaceRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -172,7 +176,10 @@ export function MicroAppRunner({ appSlug }: MicroAppRunnerProps) {
           {/* Tabs header */}
           <div className="flex border-b border-white/10 shrink-0">
             <button
-              onClick={() => setActiveTab('form')}
+              onClick={() => {
+                setActiveTab('form');
+                setCurrentExecutionId(null);
+              }}
               className={`flex-1 py-3 text-sm font-medium transition-colors ${
                 activeTab === 'form' ? 'text-primary border-b-2 border-primary bg-white/5' : 'text-white/50 hover:text-white/80'
               }`}
@@ -202,6 +209,7 @@ export function MicroAppRunner({ appSlug }: MicroAppRunnerProps) {
                   />
                   <div className={isExpired ? "opacity-50 pointer-events-none" : ""}>
                     <DynamicForm 
+                      key={formResetKey}
                       schema={app.form_schema} 
                       onSubmit={handleGenerate} 
                       isLoading={isSubmitting}

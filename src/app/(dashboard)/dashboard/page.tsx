@@ -13,6 +13,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [hasPlan, setHasPlan] = useState(false);
   const [isTrialPending, setIsTrialPending] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [recentExecutions, setRecentExecutions] = useState<any[]>([]);
   const supabase = createClient();
 
@@ -30,11 +31,15 @@ export default function DashboardPage() {
         if (!skipDbCheck) {
           const { data } = await supabase
             .from('users')
-            .select('plan_id, plan_source, trial_ends_at')
+            .select('plan_id, plan_source, trial_ends_at, role')
             .eq('id', user.id)
             .single();
           if (data) {
-            if (data.plan_id || data.plan_source) {
+            if (data.role === 'admin') {
+              // Admins always have full access
+              setIsAdmin(true);
+              setHasPlan(true);
+            } else if (data.plan_id || data.plan_source) {
               setHasPlan(true);
             } else if (data.trial_ends_at && new Date(data.trial_ends_at) > new Date()) {
               setIsTrialPending(true);
@@ -156,7 +161,7 @@ export default function DashboardPage() {
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-8 pb-12">
-      {!hasPlan && !loading && (
+      {!hasPlan && !isAdmin && !loading && (
         <GlassCard className="p-6 md:p-8 border-primary/30 bg-gradient-to-r from-primary/10 via-accent-pink/5 to-transparent relative overflow-hidden group shadow-[0_0_30px_rgba(124,58,237,0.15)] flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="absolute -inset-24 bg-primary/10 blur-3xl rounded-full opacity-50 pointer-events-none" />
           <div className="space-y-4 max-w-2xl relative z-10">
@@ -193,7 +198,7 @@ export default function DashboardPage() {
       )}
 
       <div className="relative rounded-3xl overflow-hidden">
-        {!hasPlan && !loading && (
+        {!hasPlan && !isAdmin && !loading && (
           <div className="absolute inset-0 bg-[#0f0a1c]/65 backdrop-blur-[6px] z-20 flex items-center justify-center p-6 text-center">
             <div className="max-w-md bg-base-100/95 border border-white/10 p-8 rounded-2xl shadow-2xl backdrop-blur-md space-y-5 animate-in zoom-in-95 duration-300">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-xs font-bold text-primary uppercase tracking-wider">
@@ -229,7 +234,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className={`space-y-8 ${!hasPlan && !loading ? 'pointer-events-none select-none opacity-40 filter blur-[1px]' : ''}`}>
+        <div className={`space-y-8 ${!hasPlan && !isAdmin && !loading ? 'pointer-events-none select-none opacity-40 filter blur-[1px]' : ''}`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold bg-gradient-to-r from-base-content to-base-content/70 bg-clip-text text-transparent">{title}</h1>
